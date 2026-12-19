@@ -1,0 +1,567 @@
+[
+  {
+    "id": 1,
+    "lesson": "Bài 1: Nhập môn Thông tin, Dữ liệu",
+    "question": "Đơn vị dữ liệu nhỏ nhất trong máy tính chỉ có thể nhận giá trị 0 hoặc 1 là gì?",
+    "options": ["A. Byte", "B. Bit", "C. Kilobyte", "D. Megabyte"],
+    "answer": "B",
+    "explanation": "Bit (Binary Digit) là đơn vị dữ liệu nhỏ nhất trong máy tính, chỉ có giá trị 0 hoặc 1."
+  },
+  {
+    "id": 2,
+    "lesson": "Bài 1: Nhập môn Thông tin, Dữ liệu",
+    "question": "Theo bảng quy đổi chuẩn đơn vị đo dữ liệu, 1 Byte bằng bao nhiêu Bits?",
+    "options": ["A. 2 bits", "B. 4 bits", "C. 8 bits", "D. 16 bits"],
+    "answer": "C",
+    "explanation": "1 Byte là nhóm gồm 8 Bits và là đơn vị đo dung lượng dữ liệu phổ biến nhất."
+  },
+  {
+    "id": 3,
+    "lesson": "Bài 2: Thiết bị số thông minh",
+    "question": "Đặc điểm nhận diện chính của một thiết bị số thông minh là gì?",
+    "options": [
+      "A. Chỉ hoạt động khi kết nối với điện thoại",
+      "B. Tích hợp bộ vi xử lý và có khả năng xử lý, lưu trữ, kết nối dữ liệu",
+      "C. Không thể kết nối với mạng Internet",
+      "D. Chỉ dùng để nghe nhạc và xem phim"
+    ],
+    "answer": "B",
+    "explanation": "Thiết bị số thông minh tích hợp bộ vi xử lý và phần mềm giúp tự động xử lý, lưu trữ và truyền tải dữ liệu."
+  },
+  {
+    "id": 4,
+    "lesson": "Bài 3: Kiến trúc phần cứng PC",
+    "question": "Loại bộ nhớ nào trong máy tính có tính chất 'khả biến' (mất sạch dữ liệu khi tắt nguồn điện)?",
+    "options": ["A. Bộ nhớ ROM", "B. Ổ cứng SSD", "C. Bộ nhớ RAM", "D. Thẻ nhớ SD"],
+    "answer": "C",
+    "explanation": "Bộ nhớ RAM lưu trữ dữ liệu tạm thời khi máy tính đang hoạt động và sẽ mất sạch dữ liệu khi ngắt nguồn điện."
+  },
+  {
+    "id": 5,
+    "lesson": "Bài 3: Kiến trúc phần cứng PC",
+    "question": "Bộ nhớ ROM trong kiến trúc PC được nhà sản xuất nạp sẵn chương trình nào?",
+    "options": ["A. Hệ điều hành Windows", "B. Chương trình khởi động máy (BIOS/UEFI)", "C. Phần mềm Microsoft Office", "D. Phần mềm diệt virus"],
+    "answer": "B",
+    "explanation": "Bộ nhớ ROM lưu trữ chương trình khởi động máy (BIOS/UEFI) do nhà sản xuất nạp, dữ liệu không bị mất khi tắt nguồn."
+  },
+  {
+    "id": 6,
+    "lesson": "Bài 3: Kiến trúc phần cứng PC",
+    "question": "Linh kiện nào đóng vai trò là 'bộ não' thực hiện tính toán cốt lõi của máy tính?",
+    "options": ["A. Bo mạch chủ (Mainboard)", "B. Bộ vi xử lý (CPU)", "C. Nguồn máy tính (PSU)", "D. Card màn hình (GPU)"],
+    "answer": "B",
+    "explanation": "Bộ vi xử lý (CPU) là 'bộ não' thực hiện tính toán cốt lõi, hiệu năng được đo bằng xung nhịp (GHz)."
+  },
+  {
+    "id": 7,
+    "lesson": "Bài 3: Kiến trúc phần cứng PC",
+    "question": "Ưu điểm nổi bật của ổ cứng SSD so với ổ cơ HDD truyền thống là gì?",
+    "options": [
+      "A. Giá thành rẻ hơn HDD",
+      "B. Dùng phiến đĩa từ xoay vật lý",
+      "C. Sử dụng chip nhớ Flash, tốc độ đọc/ghi cực nhanh và chống sốc tốt",
+      "D. Dễ bị hỏng hơn khi va đập cơ học"
+    ],
+    "answer": "C",
+    "explanation": "Ổ SSD lưu trữ bằng chip nhớ Flash (không có bộ phận chuyển động), tốc độ đọc/ghi cực nhanh và chống sốc tốt."
+  },
+  {
+    "id": 8,
+    "lesson": "Bài 4: Kỹ thuật kết nối ngoại vi",
+    "question": "Cổng kết nối truyền tải tín hiệu Analog truyền thống trên máy tính là cổng nào?",
+    "options": ["A. Cổng HDMI", "B. Cổng DisplayPort", "C. Cổng VGA (D-Sub 15)", "D. Cổng USB Type-C"],
+    "answer": "C",
+    "explanation": "Cổng VGA (D-Sub 15) truyền tín hiệu Analog truyền thống, độ phân giải tối đa thường tới 2K."
+  },
+  {
+    "id": 9,
+    "lesson": "Bài 4: Kỹ thuật kết nối ngoại vi",
+    "question": "Cổng kết nối USB Type-C có ưu điểm thiết kế nổi bật nào so với cổng USB Type-A truyền thống?",
+    "options": [
+      "A. Chỉ cắm được một chiều cố định",
+      "B. Thiết kế hình bầu dục nhỏ gọn, cắm được hai chiều và hỗ trợ truyền đa năng (Video, Sạc, Data)",
+      "C. Kích thước lớn hơn USB Type-A",
+      "D. Không hỗ trợ sạc nhanh Power Delivery"
+    ],
+    "answer": "B",
+    "explanation": "USB Type-C có thiết kế hình bầu dục nhỏ gọn, cắm được hai chiều, tốc độ rất cao và tích hợp truyền đa năng."
+  },
+  {
+    "id": 10,
+    "lesson": "Bài 4: Kỹ thuật kết nối ngoại vi",
+    "question": "Tính năng nổi bật của chuẩn kết nối DisplayPort là gì?",
+    "options": [
+      "A. Chỉ hỗ trợ tín hiệu hình ảnh Analog",
+      "B. Hỗ trợ độ phân giải rất cao (8K+) và kết nối đa màn hình (MST)",
+      "C. Chỉ dùng cho các thiết bị văn phòng cũ",
+      "D. Không hỗ trợ truyền tín hiệu Audio"
+    ],
+    "answer": "B",
+    "explanation": "DisplayPort truyền tín hiệu Digital hiệu năng cao, hỗ trợ độ phân giải 8K+ và tính năng kết nối đa màn hình (MST)."
+  },
+  {
+    "id": 11,
+    "lesson": "Bài 5: Hệ điều hành Windows",
+    "question": "Biểu tượng hệ thống 'This PC' trên màn hình Windows dùng để làm gì?",
+    "options": [
+      "A. Chứa các file bị xóa tạm thời",
+      "B. Ghim các ứng dụng đang chạy",
+      "C. Thư mục trung tâm quản trị toàn bộ dữ liệu tệp, thư mục và các phân vùng ổ cứng",
+      "D. Hiển thị thông số dung lượng pin và mạng Wi-Fi"
+    ],
+    "answer": "C",
+    "explanation": "This PC là thư mục trung tâm quản trị toàn bộ dữ liệu tệp, thư mục và các phân vùng ổ cứng (C:, D:)."
+  },
+  {
+    "id": 12,
+    "lesson": "Bài 5: Hệ điều hành Windows",
+    "question": "Khu vực khay hệ thống (System Tray) trên giao diện Windows hiển thị những thông tin nào?",
+    "options": [
+      "A. Danh sách tất cả file Word đang mở",
+      "B. Thời gian, kết nối mạng LAN/Wi-Fi, mức pin và Action Center",
+      "C. Cây thư mục gốc D:\\",
+      "D. Nút Start Menu duy nhất"
+    ],
+    "answer": "B",
+    "explanation": "System Tray nằm ở góc phải thanh Taskbar, chứa khay thông số hệ thống như thời gian, mạng, mức pin và thông báo."
+  },
+  {
+    "id": 13,
+    "lesson": "Bài 6: Phần mềm ứng dụng, Bản quyền & Tiện ích",
+    "question": "Loại phần mềm nào được cấp phép hợp pháp giúp người dùng tuân thủ đúng quyền sở hữu trí tuệ?",
+    "options": ["A. Phần mềm bẻ khóa (Crack)", "B. Phần mềm ứng dụng có bản quyền (License)", "C. Mã độc Trojan", "D. Phần mềm quảng cáo gián điệp"],
+    "answer": "B",
+    "explanation": "Phần mềm có bản quyền (License) được cấp phép sử dụng chính thức, đảm bảo an toàn và đúng quy định pháp luật."
+  },
+  {
+    "id": 14,
+    "lesson": "Bài 6: Phần mềm ứng dụng, Bản quyền & Tiện ích",
+    "question": "Driver máy in đóng vai trò gì trong quá trình vận hành thiết bị?",
+    "options": [
+      "A. Là phần mềm thiết kế bản vẽ CAD",
+      "B. Là phần mềm diệt virus cho máy in",
+      "C. Là phần mềm dịch thuật trung gian giúp Hệ điều hành điều khiển và giao tiếp với phần cứng máy in",
+      "D. Là sợi cáp kết nối vật lý USB"
+    ],
+    "answer": "C",
+    "explanation": "Driver máy in dịch lệnh in từ hệ điều hành thành mã máy in hiểu được để điều khiển phần cứng."
+  },
+  {
+    "id": 15,
+    "lesson": "Bài 7: Quản lý tệp",
+    "question": "Phím tắt nào giúp đổi tên nhanh một tệp tin hoặc thư mục đang được chọn trong Windows?",
+    "options": ["A. F1", "B. F2", "C. F5", "D. F12"],
+    "answer": "B",
+    "explanation": "Nhấn phím F2 cho phép đổi tên nhanh tệp tin/thư mục đang chọn mà không cần bấm chuột phải."
+  },
+  {
+    "id": 16,
+    "lesson": "Bài 7: Quản lý tệp",
+    "question": "Tổ hợp phím nào dùng để xóa vĩnh viễn tệp tin mà không chuyển vào Thùng rác (Recycle Bin)?",
+    "options": ["A. Ctrl + Delete", "B. Alt + Delete", "C. Shift + Delete", "D. Ctrl + X"],
+    "answer": "C",
+    "explanation": "Shift + Delete xóa vĩnh viễn tệp tin khỏi hệ thống mà không lưu trữ tạm trong Thùng rác."
+  },
+  {
+    "id": 17,
+    "lesson": "Bài 8: Đóng gói dữ liệu bảo mật",
+    "question": "Đặc điểm của thuật toán nén dữ liệu 'Lossless' (Không mất mát) là gì?",
+    "options": [
+      "A. Làm giảm chất lượng hình ảnh và mất file gốc",
+      "B. Giảm dung lượng tệp và khôi phục chính xác 100% dữ liệu ban đầu khi giải nén",
+      "C. Chỉ nén được tệp âm thanh",
+      "D. Không thể đặt mật khẩu bảo vệ"
+    ],
+    "answer": "B",
+    "explanation": "Nén Lossless tối ưu thuật toán giảm dung lượng và đảm bảo giải nén khôi phục 100% dữ liệu ban đầu."
+  },
+  {
+    "id": 18,
+    "lesson": "Bài 8: Đóng gói dữ liệu bảo mật",
+    "question": "Khi đặt mật khẩu tệp nén WinRAR, tùy chọn 'Encrypt file names' có tác dụng gì?",
+    "options": [
+      "A. Xóa bỏ mật khẩu nén",
+      "B. Ẩn và mã hóa toàn bộ tên các tệp tin bên trong tệp nén",
+      "C. Tự động gửi tệp qua Email",
+      "D. Chuyển tệp nén thành định dạng PDF"
+    ],
+    "answer": "B",
+    "explanation": "Tích chọn Encrypt file names sẽ mã hóa ẩn danh sách tên tệp bên trong, yêu cầu nhập đúng mật khẩu mới xem được cấu trúc tệp."
+  },
+  {
+    "id": 19,
+    "lesson": "Bài 9: Bảo vệ dữ liệu",
+    "question": "Trong chiến lược sao lưu an toàn 3-2-1, quy tắc '2' yêu cầu điều gì?",
+    "options": [
+      "A. Lưu dữ liệu trên 2 hệ điều hành khác nhau",
+      "B. Lưu trữ bản sao trên 2 loại thiết bị vật lý khác nhau (ví dụ: Ổ cứng PC và USB/Ổ di động)",
+      "C. Tạo 2 tài khoản Google Drive",
+      "D. Sao lưu 2 lần mỗi ngày"
+    ],
+    "answer": "B",
+    "explanation": "Quy tắc 2 yêu cầu lưu dữ liệu trên ít nhất 2 loại thiết bị vật lý khác nhau để tránh rủi ro hỏng hóc đồng loạt."
+  },
+  {
+    "id": 20,
+    "lesson": "Bài 9: Bảo vệ dữ liệu",
+    "question": "Hình thức sao lưu 'Incremental Backup' (Sao lưu phần thay đổi) có ưu điểm chính là gì?",
+    "options": [
+      "A. Sao chép lại toàn bộ dữ liệu từ đầu",
+      "B. Chỉ sao chép những dữ liệu mới được thêm vào hoặc sửa đổi kể từ lần backup trước, rất nhanh và tiết kiệm bộ nhớ",
+      "C. Tốn nhiều dung lượng ổ cứng nhất",
+      "D. Không hỗ trợ khôi phục dữ liệu"
+    ],
+    "answer": "B",
+    "explanation": "Incremental Backup chỉ chụp lại phần dữ liệu mới hoặc bị thay đổi, giúp tiến trình backup diễn ra cực nhanh."
+  },
+  {
+    "id": 21,
+    "lesson": "Bài 10: Vận hành thiết bị in ấn cơ bản",
+    "question": "Công nghệ máy in nào khuyến dùng để in văn bản nhờ tốc độ cao, chữ sắc nét và tiết kiệm chi phí?",
+    "options": ["A. Máy in kim", "B. Máy in phun màu", "C. Máy in Laser (sử dụng mực bột khô)", "D. Máy in nhiệt hóa đơn"],
+    "answer": "C",
+    "explanation": "Máy in Laser dùng mực bột khô, cho tốc độ in cao, chữ sắc nét và chi phí tối ưu khi in văn bản."
+  },
+  {
+    "id": 22,
+    "lesson": "Bài 10: Vận hành thiết bị in ấn cơ bản",
+    "question": "Máy in ảo 'Microsoft Print to PDF' tích hợp trong Windows mang lại lợi ích gì?",
+    "options": [
+      "A. In tài liệu ra giấy màu tự động",
+      "B. Xuất tài liệu trực tiếp ra tệp PDF chuẩn hóa để kiểm tra bố cục trước khi in giấy thật",
+      "C. Tự động kết nối với máy in vật lý qua Wi-Fi",
+      "D. Quét văn bản giấy thành file Word"
+    ],
+    "answer": "B",
+    "explanation": "Microsoft Print to PDF giúp xuất file PDF chuẩn hóa, bảo toàn phông chữ và kiểm tra bố cục trang trước khi in."
+  },
+  {
+    "id": 23,
+    "lesson": "Bài 11: Kỹ thuật in ấn văn bản & Quy chuẩn phòng thực hành",
+    "question": "Nếu chọn tính năng 'Collate' (Ghép bộ) khi in 3 bộ tài liệu (mỗi bộ 4 trang), máy in sẽ xuất các trang theo thứ tự nào?",
+    "options": [
+      "A. In hết trang 1 (3 tờ), rồi đến trang 2 (3 tờ), trang 3 (3 tờ), trang 4 (3 tờ)",
+      "B. In từ trang 1 đến trang 4 thành bộ thứ nhất, rồi tiếp tục trọn bộ thứ hai và thứ ba",
+      "C. Chỉ in đúng trang 1 rồi dừng lại",
+      "D. In ngược từ trang 4 về trang 1 cho cả 3 bộ xếp chồng lên nhau"
+    ],
+    "answer": "B",
+    "explanation": "Tính năng Collate xếp bộ tài liệu dài theo thứ tự lần lượt từng bộ (1-2-3-4 cho bộ 1, rồi đến bộ 2, bộ 3)."
+  },
+  {
+    "id": 24,
+    "lesson": "Bài 11: Kỹ thuật in ấn văn bản & Quy chuẩn phòng thực hành",
+    "question": "Khi lệnh in bị kẹt treo báo lỗi 'Error - Printing', cần mở cửa sổ dịch vụ (services.msc) và làm gì với dịch vụ 'Print Spooler'?",
+    "options": [
+      "A. Xóa dịch vụ Print Spooler",
+      "B. Nhấp chuột phải Stop sau đó nhấp Start lại dịch vụ Print Spooler",
+      "C. Đổi tên dịch vụ thành Microsoft Print",
+      "D. Tắt máy tính và rút cáp nguồn máy in"
+    ],
+    "answer": "B",
+    "explanation": "Đặt lại (Restart) dịch vụ Print Spooler giúp dọn sạch hàng đợi lệnh in bị kẹt và phục hồi khả năng in ấn."
+  },
+  {
+    "id": 25,
+    "lesson": "Bài 12: Tổng quan hạ tầng Mạng máy tính",
+    "question": "Thiết bị mạng nào trực tiếp kết nối các máy tính trong dải LAN nội bộ bằng cách đọc địa chỉ MAC vật lý duy nhất?",
+    "options": ["A. Bộ định tuyến Router", "B. Bộ chuyển mạch Switch", "C. Điểm truy cập Wi-Fi (AP)", "D. Modem ADSL"],
+    "answer": "B",
+    "explanation": "Switch chuyển tiếp gói tin nội bộ LAN dựa trên địa chỉ MAC duy nhất của từng card mạng thiết bị."
+  },
+  {
+    "id": 26,
+    "lesson": "Bài 12: Tổng quan hạ tầng Mạng máy tính",
+    "question": "Thiết bị đóng vai trò là cầu nối định tuyến kết nối giữa mạng nội bộ LAN và mạng Internet diện rộng (WAN) là gì?",
+    "options": ["A. Máy in mạng", "B. Bộ định tuyến Router", "C. Card mạng NIC", "D. Dây cáp mạng CAT6"],
+    "answer": "B",
+    "explanation": "Router đọc địa chỉ IP logic để định tuyến gói tin giữa dải mạng LAN nội bộ và mạng WAN/Internet."
+  },
+  {
+    "id": 27,
+    "lesson": "Bài 13: Kỹ thuật thiết lập mạng LAN",
+    "question": "Địa chỉ IPv4 chuẩn có cấu trúc thể hiện như thế nào?",
+    "options": [
+      "A. Gồm 6 cặp chữ cái hex",
+      "B. Gồm 4 nhóm số thập phân ngăn cách bởi dấu chấm (ví dụ: 192.168.1.15)",
+      "C. Dãy 12 chữ số liền nhau",
+      "D. Chuỗi ký tự chứa ký hiệu @"
+    ],
+    "answer": "B",
+    "explanation": "IPv4 là địa chỉ định danh duy nhất của thiết bị, gồm 4 nhóm số thập phân ngăn cách bởi dấu chấm."
+  },
+  {
+    "id": 28,
+    "lesson": "Bài 13: Kỹ thuật thiết lập mạng LAN",
+    "question": "Khi xảy ra sự cố hai máy tính bị gán trùng địa chỉ IP (IP Conflict), lệnh CMD nào dùng để xin cấp IP mới từ DHCP?",
+    "options": [
+      "A. ipconfig /flushdns",
+      "B. ipconfig /release giải phóng IP cũ, sau đó ipconfig /renew để nhận IP mới",
+      "C. ping 127.0.0.1",
+      "D. tracert google.com"
+    ],
+    "answer": "B",
+    "explanation": "Lệnh `ipconfig /release` giải phóng IP bị trùng và `ipconfig /renew` xin cấp lại IP mới từ DHCP Server."
+  },
+  {
+    "id": 29,
+    "lesson": "Bài 13: Kỹ thuật thiết lập mạng LAN",
+    "question": "Cơ chế gán địa chỉ IP tĩnh (Static IP) phù hợp với những thiết bị nào trong phòng máy?",
+    "options": [
+      "A. Điện thoại di động của học sinh",
+      "B. Máy in, máy chủ dữ liệu (File Server), camera an ninh để liên lạc cố định ổn định",
+      "C. Laptop cá nhân di chuyển liên tục",
+      "D. Thiết bị kết nối Wi-Fi vãng lai"
+    ],
+    "answer": "B",
+    "explanation": "IP tĩnh được gán thủ công cố định, phù hợp với máy chủ, máy in, camera để thiết bị khác dễ dàng kết nối."
+  },
+  {
+    "id": 30,
+    "lesson": "Bài 14: Chia sẻ tài nguyên mạng LAN",
+    "question": "Giao thức chuẩn nào được sử dụng để chia sẻ tệp tin và máy in trong mạng nội bộ Windows?",
+    "options": ["A. HTTP", "B. SMB (Server Message Block)", "C. FTP", "D. SMTP"],
+    "answer": "B",
+    "explanation": "Giao thức SMB cho phép máy khách gửi yêu cầu SMB Request đến máy chủ để truy cập tệp và máy in chia sẻ."
+  },
+  {
+    "id": 31,
+    "lesson": "Bài 14: Chia sẻ tài nguyên mạng LAN",
+    "question": "Cú pháp đường dẫn mạng UNC chuẩn để máy con kết nối đến thư mục chia sẻ trên máy chủ là gì?",
+    "options": [
+      "A. http://Dia_chi_IP/Thu_muc",
+      "B. \\\\Dia_chi_IP_May_Chia_Se\\Thu_muc_Chia_Se",
+      "C. C:\\Thu_muc_Chia_Se",
+      "D. ftp://May_Chia_Se"
+    ],
+    "answer": "B",
+    "explanation": "Đường dẫn mạng UNC có dạng `\\\\Dia_chi_IP_May_Chia_Se\\Thu_muc_Chia_Se` (ví dụ: `\\\\192.168.1.200\\Tai_Lieu`)."
+  },
+  {
+    "id": 32,
+    "lesson": "Bài 14: Chia sẻ tài nguyên mạng LAN",
+    "question": "Phân quyền thư mục READ (Chỉ đọc) trên mạng LAN cấp cho máy con những quyền hạn nào?",
+    "options": [
+      "A. Được xem, sao chép tệp về máy con, nhưng KHÔNG được sửa, xóa hoặc đổi tên tệp gốc",
+      "B. Cho phép chỉnh sửa trực tiếp và xóa tệp gốc trên máy chủ",
+      "C. Cho phép tạo thêm thư mục mới trên máy chủ",
+      "D. Toàn quyền thay đổi mật khẩu máy chủ"
+    ],
+    "answer": "A",
+    "explanation": "Quyền Read cho phép xem và copy tệp, nhưng ngăn chặn các thao tác can thiệp chỉnh sửa, xóa hay đổi tên file gốc."
+  },
+  {
+    "id": 33,
+    "lesson": "Bài 15: Chẩn đoán mạng bằng dòng lệnh",
+    "question": "Lệnh `ipconfig /all` trong Windows hiển thị thêm thông tin chi tiết nào so với lệnh `ipconfig` thường?",
+    "options": [
+      "A. Tốc độ quạt tản nhiệt CPU",
+      "B. Địa chỉ vật lý MAC duy nhất của thấu thẻ mạng, thông tin DHCP Server và DNS Server",
+      "C. Mật khẩu tài khoản email",
+      "D. Danh sách phần mềm diệt virus"
+    ],
+    "answer": "B",
+    "explanation": "Lệnh `ipconfig /all` đọc đầy đủ thông số chi tiết như địa chỉ MAC (Physical Address), DHCP Server và DNS Server."
+  },
+  {
+    "id": 34,
+    "lesson": "Bài 15: Chẩn đoán mạng bằng dòng lệnh",
+    "question": "Thực hiện lệnh `ping 127.0.0.1` nhằm mục đích kiểm tra thành phần nào?",
+    "options": [
+      "A. Kiểm tra kết nối ra Internet WAN",
+      "B. Kiểm tra Card mạng nội bộ (NIC) trên máy tính cá nhân xem có hoạt động tốt không",
+      "C. Kiểm tra đường dây cáp mạng đến Router",
+      "D. Kiểm tra máy in phòng lab"
+    ],
+    "answer": "B",
+    "explanation": "Địa chỉ 127.0.0.1 là loopback IP, dùng để test card mạng NIC nội bộ của chính máy tính đang thao tác."
+  },
+  {
+    "id": 35,
+    "lesson": "Bài 15: Chẩn đoán mạng bằng dòng lệnh",
+    "question": "Lệnh `tracert` (Trace Route) mang lại lợi ích chính nào khi chẩn đoán sự cố mạng?",
+    "options": [
+      "A. Xóa mã độc trên đĩa cứng",
+      "B. Giúp theo dõi đường đi của gói tin qua từng trạm Router và xác định chính xác vị trí bị nghẽn/đứt mạng",
+      "C. Đổi tên địa chỉ MAC của máy",
+      "D. Tăng tốc độ đường truyền Wi-Fi"
+    ],
+    "answer": "B",
+    "explanation": "Lệnh tracert hiển thị danh sách từng trạm trung gian (Hop Router) và độ trễ RTT để phát hiện điểm sự cố nghẽn mạng."
+  },
+  {
+    "id": 36,
+    "lesson": "Bài 16: Dịch vụ Internet",
+    "question": "Dịch vụ DNS (Domain Name System) trên Internet đảm nhận nhiệm vụ gì?",
+    "options": [
+      "A. Lưu trữ tập tin đồ họa",
+      "B. Phân giải tên miền dạng văn bản dễ nhớ (ví dụ: google.com) thành địa chỉ IP logic (ví dụ: 142.250.190.46)",
+      "C. Nén tệp tin trực tuyến",
+      "D. Cấp nguồn điện cho máy tính"
+    ],
+    "answer": "B",
+    "explanation": "Máy chủ DNS đóng vai trò phân giải chuyển đổi tên miền thân thiện thành địa chỉ IP máy chủ để duyệt web."
+  },
+  {
+    "id": 37,
+    "lesson": "Bài 17: Tìm kiếm dữ liệu nâng cao",
+    "question": "Khi tìm kiếm trên Google, đặt từ khóa trong cặp dấu ngoặc kép `\"cụm từ tìm kiếm\"` có tác dụng gì?",
+    "options": [
+      "A. Bỏ qua từ khóa đó",
+      "B. Bắt buộc kết quả tìm kiếm phải chứa chính xác cụm từ cố định theo đúng thứ tự",
+      "C. Tìm kiếm hình ảnh 3D",
+      "D. Dịch từ khóa sang tiếng Anh"
+    ],
+    "answer": "B",
+    "explanation": "Dấu ngoặc kép `\" \"` là cú pháp tìm kiếm chính xác nguyên cụm từ, giúp loại bỏ các trang web chứa từ rời rạc."
+  },
+  {
+    "id": 38,
+    "lesson": "Bài 18: Kiểm chứng thông tin",
+    "question": "Nguyên tắc quan trọng nhất để xác minh tin tức giả mạo (Fake news) trên mạng xã hội là gì?",
+    "options": [
+      "A. Chia sẻ ngay lập tức lên trang cá nhân",
+      "B. Kiểm tra nguồn phát hành, tác giả và đối chiếu chéo thông tin với các cơ quan báo chí chính thống",
+      "C. Tin tưởng hoàn toàn vào hình ảnh minh họa",
+      "D. Chỉ đọc tiêu đề bài viết"
+    ],
+    "answer": "B",
+    "explanation": "Kiểm chứng thông tin yêu cầu đối chiếu đa chiều từ các nguồn báo chí chính thống, xác minh cơ quan phát hành đáng tin cậy."
+  },
+  {
+    "id": 39,
+    "lesson": "Bài 19: Thiết lập Email",
+    "question": "Giao thức chuẩn được sử dụng để gửi thư điện tử (Email) đi từ máy khách đến máy chủ thư là gì?",
+    "options": ["A. POP3", "B. IMAP", "C. SMTP", "D. HTTPS"],
+    "answer": "C",
+    "explanation": "SMTP (Simple Mail Transfer Protocol) là giao thức chuyên dụng đảm nhận việc chuyển gửi thư điện tử đi."
+  },
+  {
+    "id": 40,
+    "lesson": "Bài 20: Quản lý hộp thư",
+    "question": "Theo quy chuẩn quản lý hộp thư, khi đính kèm tệp có dung lượng vượt quá bao nhiêu MB ta nên chuyển sang gửi link Google Drive?",
+    "options": ["A. 5MB", "B. 10MB", "C. 25MB", "D. 50MB"],
+    "answer": "C",
+    "explanation": "Các dịch vụ Email thường giới hạn tệp đính kèm 25MB, do đó tệp nặng hơn 25MB cần tải lên Drive và chia sẻ đường link."
+  },
+  {
+    "id": 41,
+    "lesson": "Bài 20: Quản lý hộp thư",
+    "question": "Phương pháp quản lý 'Inbox Zero' hướng tới mục tiêu nào?",
+    "options": [
+      "A. Xóa toàn bộ tài khoản Email",
+      "B. Dọn dẹp hòm thư hàng ngày bằng cách phân loại, xử lý ngay hoặc xóa thư rác để giữ hộp thư gọn gàng",
+      "C. Không bao giờ trả lời thư",
+      "D. Tự động chuyển tất cả thư vào mục Spam"
+    ],
+    "answer": "B",
+    "explanation": "Inbox Zero là phương pháp dọn dẹp phân loại hòm thư liên tục, tránh tích tụ thư chưa đọc gây gián đoạn công việc."
+  },
+  {
+    "id": 42,
+    "lesson": "Bài 21: Bảo vệ danh tính trên không gian mạng",
+    "question": "Danh tính số (Digital Identity) của một cá nhân trên không gian mạng bao gồm yếu tố nào?",
+    "options": [
+      "A. Chỉ gồm họ tên trên căn cước công dân",
+      "B. Tập hợp các thông tin định danh cá nhân, tài khoản đăng nhập, lịch sử hoạt động và dữ liệu số trên mạng",
+      "C. Địa chỉ IP cố định của nhà mạng",
+      "D. Mật khẩu Wi-Fi nhà riêng"
+    ],
+    "answer": "B",
+    "explanation": "Danh tính số là đại diện điện tử của cá nhân trên mạng, gồm tài khoản, thông tin định danh và dấu chân kỹ thuật số."
+  },
+  {
+    "id": 43,
+    "lesson": "Bài 22: Phân loại mã độc (Malware)",
+    "question": "Chủng loại mã độc nào có khả năng tự nhân bản và độc lập lây lan qua mạng máy tính mà không cần bám vào tệp tin vật chủ?",
+    "options": ["A. Virus", "B. Worm (Sâu máy tính)", "C. Keylogger", "D. Adware"],
+    "answer": "B",
+    "explanation": "Worm (Sâu máy tính) tự lây lan độc lập qua mạng giữa các máy tính mà không phụ thuộc vào tệp vật chủ như Virus."
+  },
+  {
+    "id": 44,
+    "lesson": "Bài 22: Phân loại mã độc (Malware)",
+    "question": "Mã độc Trojan (Cửa sau) tấn công hệ thống bằng thủ đoạn nào?",
+    "options": [
+      "A. Hiển thị quảng cáo liên tục",
+      "B. Núp bóng/giả mạo dưới dạng phần mềm hữu ích hợp lệ để lừa người dùng cài đặt, sau đó mở cửa sau cho kẻ tấn công",
+      "C. Khóa bàn phím vật lý",
+      "D. Làm hỏng màn hình máy tính"
+    ],
+    "answer": "B",
+    "explanation": "Trojan ngụy trang thành ứng dụng vô hại/hữu ích để xâm nhập và âm thầm mở cửa sau (backdoor) điều khiển máy."
+  },
+  {
+    "id": 45,
+    "lesson": "Bài 22: Phân loại mã độc (Malware)",
+    "question": "Dòng mã độc Ransomware gây nguy hiểm cho dữ liệu người dùng bằng cách nào?",
+    "options": [
+      "A. Đổi hình nền máy tính",
+      "B. Mã hóa toàn bộ tệp tin dữ liệu và đòi tiền chuộc để cung cấp khóa giải mã",
+      "C. Ghi lại các phím bấm bàn phím",
+      "D. Tắt nguồn máy tính liên tục"
+    ],
+    "answer": "B",
+    "explanation": "Ransomware khóa mã hóa các file dữ liệu quan trọng và hiển thị thông báo đòi tiền chuộc mới khôi phục file."
+  },
+  {
+    "id": 46,
+    "lesson": "Bài 23: Thiết lập bảo mật tài khoản",
+    "question": "Giải pháp bảo mật MFA (Xác thực nhiều yếu tố) giúp bảo vệ tài khoản như thế nào?",
+    "options": [
+      "A. Đặt mật khẩu ngắn dễ nhớ",
+      "B. Yêu cầu thêm bước xác thực thứ 2 (như mã OTP điện thoại/App) ngoài mật khẩu khi đăng nhập",
+      "C. Cho phép đăng nhập không cần mật khẩu",
+      "D. Tự động chia sẻ mật khẩu cho đồng nghiệp"
+    ],
+    "answer": "B",
+    "explanation": "MFA tăng cường an toàn bằng cách buộc người dùng cung cấp tối thiểu 2 yếu tố xác thực trước khi truy cập tài khoản."
+  },
+  {
+    "id": 47,
+    "lesson": "Bài 24: Vận hành Microsoft Defender",
+    "question": "Ưu thế vượt trội của phần mềm Microsoft Defender tích hợp sẵn trên hệ điều hành Windows là gì?",
+    "options": [
+      "A. Phải trả phí bản quyền hàng tháng",
+      "B. Miễn phí, chạy ngầm bảo vệ thời gian thực, không làm nặng máy và tự động quét mã độc USB",
+      "C. Chỉ chạy khi không có kết nối Internet",
+      "D. Cần xóa hệ điều hành Windows để cài đặt"
+    ],
+    "answer": "B",
+    "explanation": "Microsoft Defender là giải pháp diệt virus tích hợp sẵn hoàn toàn miễn phí, tối ưu tương thích và bảo vệ thời gian thực."
+  },
+  {
+    "id": 48,
+    "lesson": "Bài 25: Làm quen với điện toán đám mây",
+    "question": "Trong không gian lưu trữ Google Drive, các tệp tin chuyển vào Thùng rác (Trash) sẽ tự động bị xóa vĩnh viễn sau bao nhiêu ngày?",
+    "options": ["A. 7 ngày", "B. 15 ngày", "C. 30 ngày", "D. 60 ngày"],
+    "answer": "C",
+    "explanation": "Thùng rác Google Drive tự động dọn dẹp tiêu hủy sạch các tệp bị xóa sau khoảng thời gian 30 ngày."
+  },
+  {
+    "id": 49,
+    "lesson": "Bài 26: Số hóa tài nguyên học tập",
+    "question": "Thói quen nào giúp học sinh bảo đảm tài nguyên học tập không bị mất mát khi máy tính phòng lab bị reset?",
+    "options": [
+      "A. Lưu tệp ở màn hình Desktop máy phòng lab",
+      "B. Tập thói quen số hóa và tải bài học lên đám mây (Google Drive) ngay sau mỗi buổi thực hành",
+      "C. Tắt máy tính không cần lưu bài",
+      "D. Đổi tên tệp thành file ẩn"
+    ],
+    "answer": "B",
+    "explanation": "Số hóa tài nguyên học tập lên mây giúp học sinh truy cập bài làm ở bất cứ đâu, đề phòng mất file do ổ cứng phòng lab bị xoá."
+  },
+  {
+    "id": 50,
+    "lesson": "Bài 27: Thiết lập đồng bộ tự động PC-Cloud",
+    "question": "Cơ chế đồng bộ 'Stream files' của Google Drive Desktop mang lại ưu điểm gì?",
+    "options": [
+      "A. Tải toàn bộ dữ liệu đám mây về chiếm trọn dung lượng ổ cứng PC",
+      "B. Tệp tin nằm trên mây trực tuyến, chỉ tải về khi bấm mở, giúp tiết kiệm tối đa dung lượng ổ đĩa PC",
+      "C. Không cho phép mở file khi có Internet",
+      "D. Tự động xóa file gốc trên mây"
+    ],
+    "answer": "B",
+    "explanation": "Cơ chế Stream files giữ file trên đám mây trực tuyến và tải nhanh khi sử dụng, giúp giải phóng tối đa bộ nhớ đĩa cứng PC."
+  }
+]

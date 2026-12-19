@@ -1,5 +1,12 @@
-import { lessonsMeta, questionsData, QUIZ_DURATION_SECONDS } from '../data/questions';
-import { LessonStat, QuizSubmission } from '../types/quiz';
+import { DEFAULT_MAX_ATTEMPTS, getSubjectMeta, QUIZ_DURATION_SECONDS } from '../data/questions';
+import {
+  AttemptOverride,
+  LessonStat,
+  QuizSubmission,
+  StudentAttemptQuota,
+  SubjectId,
+  SubjectSetting,
+} from '../types/quiz';
 
 // Synchronized verbatim with firebase-blueprint.json & firestore.rules
 export const FIELD_LIMITS = {
@@ -11,7 +18,10 @@ export const FIELD_LIMITS = {
   emailMax: 120,
   photoURLMax: 500,
   maxDurationSeconds: QUIZ_DURATION_SECONDS,
-  totalQuestions: questionsData.length,
+  totalQuestions: 50,
+  minDefaultAttempts: 1,
+  maxDefaultAttempts: 20,
+  maxExtraAttempts: 20,
 } as const;
 
 export function validateStudentProfile(fullNameRaw: string, studentCodeRaw: string): {
@@ -61,13 +71,14 @@ export function normalizeAnswersList(answers: number[]): number[] {
   return out;
 }
 
-export function gradeQuiz(answers: number[]) {
+export function gradeQuiz(answers: number[], subjectId: SubjectId = 'cntt40') {
+  const subject = getSubjectMeta(subjectId);
   const normalized = normalizeAnswersList(answers);
   let correctCount = 0;
   let wrongCount = 0;
   let unansweredCount = 0;
 
-  questionsData.forEach((q, idx) => {
+  subject.questions.forEach((q, idx) => {
     const chosen = normalized[idx];
     if (chosen === -1) {
       unansweredCount += 1;
@@ -78,7 +89,7 @@ export function gradeQuiz(answers: number[]) {
     }
   });
 
-  const totalQuestions = questionsData.length;
+  const totalQuestions = subject.questions.length;
   const score10 = Math.round((correctCount / totalQuestions) * 10 * 100) / 100;
   const accuracyPercent = Math.round((correctCount / totalQuestions) * 1000) / 10;
 
@@ -93,25 +104,50 @@ export function gradeQuiz(answers: number[]) {
   };
 }
 
-export function computeLessonStats(answers: number[]): LessonStat[] {
-  return lessonsMeta.map((lesson) => {
-    const lessonQuestions = questionsData.filter((q) => q.lesson === lesson.code);
+export function computeLessonStats(
+  answers: number[],
+  subjectId: SubjectId = 'cntt40'
+): LessonStat[] {
+  const subject = getSubjectMeta(subjectId);
+  return subject.groups.map((group) => {
+    const groupQuestions = subject.questions.filter((q) => q.groupCode === group.code);
     let correct = 0;
-    lessonQuestions.forEach((q) => {
+    groupQuestions.forEach((q) => {
       if (answers[q.id - 1] === q.answer) {
         correct += 1;
       }
     });
-    const total = lessonQuestions.length;
+    const total = groupQuestions.length;
     const accuracy = total > 0 ? Math.round((correct / total) * 1000) / 10 : 0;
     return {
-      lesson: lesson.code,
-      title: lesson.shortTitle,
+      lesson: group.code,
+      title: group.shortTitle,
       correct,
       total,
       accuracy,
     };
   });
+}
+
+export function computeAttemptQuota(
+  used: number,
+  setting?: SubjectSetting | null,
+  override?: AttemptOverride | null
+): StudentAttemptQuota {
+  const defaultMax = setting?.defaultMaxAttempts ?? DEFAULT_MAX_ATTEMPTS;
+  const extraGranted = override?.extraAttempts ?? 0;
+  const isUnlimited = Boolean(setting?.allowUnlimited || override?.unlockedUnlimited);
+  const effectiveMax = defaultMax + extraGranted;
+  const remaining = isUnlimited ? Infinity : Math.max(0, effectiveMax - used);
+  return {
+    used,
+    defaultMax,
+    extraGranted,
+    effectiveMax,
+    remaining,
+    isUnlimited,
+    canStart: isUnlimited || used < effectiveMax,
+  };
 }
 
 export function formatTimer(seconds: number): string {
@@ -146,9 +182,15 @@ export function formatScore(score: number): string {
   return Number.isFinite(score) ? score.toFixed(2).replace(/\.?0+$/, '') || '0' : '0';
 }
 
-export function exportSubmissionsToCsv(submissions: QuizSubmission[]): void {
+export function exportSubmissionsToCsv(
+  submissions: QuizSubmission[],
+  subjectSlug = 'tat-ca'
+): void {
   const header = [
     'STT',
+    'Môn học',
+    'Mã môn',
+    'Lần làm',
     'Họ và tên',
     'Mã sinh viên',
     'Email',
@@ -170,9 +212,13 @@ export function exportSubmissionsToCsv(submissions: QuizSubmission[]): void {
     return str;
   };
 
-  const rows = submissions.map((s, idx) =>
-    [
+  const rows = submissions.map((s, idx) => {
+    const subject = getSubjectMeta(s.subjectId);
+    return [
       idx + 1,
+      subject.name,
+      subject.code,
+      s.attemptNumber,
       s.fullName,
       s.studentCode,
       s.email,
@@ -186,8 +232,8 @@ export function exportSubmissionsToCsv(submissions: QuizSubmission[]): void {
       s.autoSubmitted ? 'Tự động hết giờ' : 'Tự nộp bài',
     ]
       .map(escapeCsv)
-      .join(',')
-  );
+      .join(',');
+  });
 
   // Add UTF-8 BOM so Excel renders Vietnamese diacritics accurately
   const csvContent = '\uFEFF' + [header.map(escapeCsv).join(','), ...rows].join('\r\n');
@@ -196,7 +242,7 @@ export function exportSubmissionsToCsv(submissions: QuizSubmission[]): void {
   const link = document.createElement('a');
   const dateTag = new Date().toISOString().slice(0, 10);
   link.href = url;
-  link.download = `ket-qua-cntt40-${dateTag}.csv`;
+  link.download = `ket-qua-${subjectSlug}-${dateTag}.csv`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

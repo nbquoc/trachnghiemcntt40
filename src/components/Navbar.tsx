@@ -40,7 +40,7 @@ export function Navbar({
           onClick={() => onNavigate('home')}
           className="font-display text-lg font-extrabold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
         >
-          CNTT 4.0
+          CNTT & INF201
         </button>
 
         {/* Zone 2: Clean single-line navigation links */}

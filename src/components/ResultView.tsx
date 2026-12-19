@@ -18,7 +18,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { questionsData } from '../data/questions';
+import { getSubjectMeta } from '../data/questions';
 import {
   computeLessonStats,
   formatDateTimeVietnamese,
@@ -33,6 +33,8 @@ interface ResultViewProps {
   submission: QuizSubmission;
   backLabel?: string;
   saveWarning?: string | null;
+  canRetake?: boolean;
+  remainingAttemptsLabel?: string;
   onBack: () => void;
   onRetake?: () => void;
 }
@@ -41,27 +43,30 @@ export function ResultView({
   submission,
   backLabel = 'Về trang chủ',
   saveWarning,
+  canRetake = true,
+  remainingAttemptsLabel,
   onBack,
   onRetake,
 }: ResultViewProps) {
   const [filter, setFilter] = useState<ReviewFilter>('all');
+  const subject = getSubjectMeta(submission.subjectId);
 
   const lessonStats = useMemo(
-    () => computeLessonStats(submission.answers),
-    [submission.answers]
+    () => computeLessonStats(submission.answers, subject.id),
+    [submission.answers, subject.id]
   );
 
   const isPass = submission.score10 >= 5;
 
   const filteredQuestions = useMemo(() => {
-    return questionsData.filter((q) => {
+    return subject.questions.filter((q) => {
       const chosen = submission.answers[q.id - 1];
       const isCorrect = chosen === q.answer;
       if (filter === 'correct') return isCorrect;
       if (filter === 'wrong') return !isCorrect;
       return true;
     });
-  }, [filter, submission.answers]);
+  }, [filter, subject.questions, submission.answers]);
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-20">
@@ -76,7 +81,7 @@ export function ResultView({
           <span>{backLabel}</span>
         </button>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={() => window.print()}
@@ -85,14 +90,17 @@ export function ResultView({
             <Printer className="w-4 h-4" />
             <span>In kết quả</span>
           </button>
-          {onRetake && (
+          {onRetake && canRetake && (
             <button
               type="button"
               onClick={onRetake}
               className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#0F4C81] rounded-lg hover:bg-[#0B3A63] transition-colors cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
-              <span>Làm lại bài thi</span>
+              <span>
+                Làm lại {subject.shortName}
+                {remainingAttemptsLabel ? ` (${remainingAttemptsLabel})` : ''}
+              </span>
             </button>
           )}
         </div>
@@ -112,15 +120,21 @@ export function ResultView({
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-slate-100">
           <div>
             <p className="text-xs font-medium text-slate-500 mb-1.5">
-              Kết quả bài kiểm tra CNTT 4.0 · {formatDateTimeVietnamese(submission.createdAtMs)}
+              {subject.name} ({subject.code}) · Lượt {submission.attemptNumber} ·{' '}
+              {formatDateTimeVietnamese(submission.createdAtMs)}
               {submission.autoSubmitted ? ' · Tự động nộp khi hết giờ' : ''}
             </p>
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900">
               {submission.fullName}
             </h1>
             <p className="text-sm text-slate-600 mt-1">
-              MSSV: <span className="font-mono font-semibold text-slate-900">{submission.studentCode}</span>
-              <span className="mx-2 text-slate-300" aria-hidden="true">·</span>
+              MSSV:{' '}
+              <span className="font-mono font-semibold text-slate-900">
+                {submission.studentCode}
+              </span>
+              <span className="mx-2 text-slate-300" aria-hidden="true">
+                ·
+              </span>
               {submission.email}
             </p>
           </div>
@@ -150,7 +164,6 @@ export function ResultView({
           </div>
         </div>
 
-        {/* Metrics Row */}
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-6 pt-6">
           <div>
             <p className="text-xs text-slate-500">Số câu đúng</p>
@@ -185,14 +198,14 @@ export function ResultView({
         </div>
       </section>
 
-      {/* Lesson Accuracy Chart */}
+      {/* Topic Accuracy Chart */}
       <section className="bg-white border border-slate-200 rounded-xl p-6 mb-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
           <h2 className="font-display text-base sm:text-lg font-bold text-slate-900">
-            Mức độ nắm kiến thức theo từng bài học
+            Mức độ nắm kiến thức môn {subject.shortName}
           </h2>
           <p className="text-xs text-slate-500">
-            Tỷ lệ trả lời đúng (%) trên 8 bài học CNTT 4.0
+            Tỷ lệ trả lời đúng (%) theo {subject.lessonSummary}
           </p>
         </div>
         <div className="h-[240px] w-full">
@@ -380,7 +393,6 @@ export function ResultView({
                     })}
                   </div>
 
-                  {/* Explanation Box */}
                   <div className="rounded-lg bg-[#F6F8FB] border border-slate-200 p-4 flex items-start gap-2.5">
                     <Info className="w-4 h-4 text-[#0F4C81] shrink-0 mt-0.5" />
                     <div className="text-sm text-slate-700 leading-relaxed">

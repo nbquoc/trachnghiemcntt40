@@ -1,17 +1,32 @@
+export type SubjectId = 'cntt40' | 'inf201';
+
 export interface QuizQuestion {
   id: number;
   lesson: string;
+  groupCode: string; // Used for concise filter tabs & accuracy charts
   question: string;
   options: [string, string, string, string];
   answer: 0 | 1 | 2 | 3;
   explanation: string;
 }
 
-export interface LessonMeta {
+export interface GroupMeta {
   code: string;
   title: string;
   shortTitle: string;
   count: number;
+}
+
+export interface SubjectMeta {
+  id: SubjectId;
+  code: string;
+  name: string;
+  shortName: string;
+  description: string;
+  durationSeconds: number;
+  lessonSummary: string;
+  questions: QuizQuestion[];
+  groups: GroupMeta[];
 }
 
 export interface UserProfile {
@@ -27,6 +42,8 @@ export interface UserProfile {
 export interface QuizSubmission {
   id: string;
   userId: string;
+  subjectId: SubjectId;
+  attemptNumber: number;
   email: string;
   fullName: string;
   studentCode: string;
@@ -40,6 +57,37 @@ export interface QuizSubmission {
   durationSeconds: number;
   autoSubmitted: boolean;
   createdAtMs: number;
+}
+
+export interface SubjectSetting {
+  subjectId: SubjectId;
+  defaultMaxAttempts: number;
+  allowUnlimited: boolean;
+  updatedBy?: string;
+  updatedAtMs?: number;
+}
+
+export interface AttemptOverride {
+  id: string; // `${userId}_${subjectId}`
+  userId: string;
+  subjectId: SubjectId;
+  email?: string;
+  fullName?: string;
+  studentCode?: string;
+  extraAttempts: number;
+  unlockedUnlimited: boolean;
+  updatedBy?: string;
+  updatedAtMs?: number;
+}
+
+export interface StudentAttemptQuota {
+  used: number;
+  defaultMax: number;
+  extraGranted: number;
+  effectiveMax: number;
+  remaining: number;
+  isUnlimited: boolean;
+  canStart: boolean;
 }
 
 export type AppView = 'home' | 'quiz' | 'result' | 'history' | 'admin';

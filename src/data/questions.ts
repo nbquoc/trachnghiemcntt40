@@ -1,8 +1,9 @@
-import { LessonMeta, QuizQuestion } from '../types/quiz';
+import { GroupMeta, QuizQuestion, SubjectId, SubjectMeta } from '../types/quiz';
 
 export const QUIZ_DURATION_SECONDS = 45 * 60; // 45 phút
+export const DEFAULT_MAX_ATTEMPTS = 3;
 
-export const lessonsMeta: LessonMeta[] = [
+export const cntt40Groups: GroupMeta[] = [
   { code: 'Bài 1', title: 'Tổng quan CMCN 4.0, CNTT 4.0 & Chuyển đổi số', shortTitle: 'CMCN 4.0', count: 7 },
   { code: 'Bài 2', title: 'Kiến trúc và Phần cứng máy tính', shortTitle: 'Phần cứng PC', count: 6 },
   { code: 'Bài 3', title: 'Hệ điều hành & Môi trường số đa nền tảng', shortTitle: 'Hệ điều hành', count: 6 },
@@ -13,11 +14,21 @@ export const lessonsMeta: LessonMeta[] = [
   { code: 'Bài 8', title: 'An toàn thông tin và Đạo đức số', shortTitle: 'An toàn TT', count: 6 },
 ];
 
-export const questionsData: QuizQuestion[] = [
+export const inf201Groups: GroupMeta[] = [
+  { code: 'CĐ 1', title: 'Thông tin, Thiết bị số, Phần cứng & Kết nối (Bài 1–4)', shortTitle: 'Phần cứng & Kết nối', count: 10 },
+  { code: 'CĐ 2', title: 'Windows, Phần mềm, Tệp, Nén & Sao lưu (Bài 5–9)', shortTitle: 'Windows & Dữ liệu', count: 10 },
+  { code: 'CĐ 3', title: 'In ấn & Mạng nội bộ LAN (Bài 10–14)', shortTitle: 'In ấn & Mạng LAN', count: 12 },
+  { code: 'CĐ 4', title: 'Chẩn đoán mạng, Internet & Email (Bài 15–20)', shortTitle: 'Internet & Email', count: 9 },
+  { code: 'CĐ 5', title: 'An toàn thông tin, Mã độc & Defender (Bài 21–24)', shortTitle: 'Bảo mật & Mã độc', count: 6 },
+  { code: 'CĐ 6', title: 'Điện toán đám mây & Đồng bộ hóa (Bài 25–27)', shortTitle: 'Đám mây & Đồng bộ', count: 3 },
+];
+
+export const cntt40Questions: QuizQuestion[] = [
   // --- BÀI 1: TỔNG QUAN CMCN 4.0, CNTT 4.0 & CHUYỂN ĐỔI SỐ ---
   {
     id: 1,
     lesson: 'Bài 1',
+    groupCode: 'Bài 1',
     question: 'Cuộc Cách mạng Công nghiệp 4.0 (CMCN 4.0) được xác định bắt đầu trong khoảng thời gian nào?',
     options: ['A. Từ năm 1760 đến 1840', 'B. Từ năm 1870 đến đầu thế kỷ 20', 'C. Từ những năm 1970', 'D. Từ khoảng năm 2010 đến nay'],
     answer: 3,
@@ -26,6 +37,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 2,
     lesson: 'Bài 1',
+    groupCode: 'Bài 1',
     question: 'Đâu là 4 công nghệ cốt lõi chính của kỷ nguyên CMCN 4.0?',
     options: ['A. Máy hơi nước, Động cơ đốt trong, Điện thoại, Tivi', 'B. Trí tuệ nhân tạo (AI), IoT, Big Data, Cloud Computing', 'C. Máy tính cá nhân, Cáp quang, Đĩa mềm, Máy in', 'D. Mạng LAN, HTML, Pascal, Hệ điều hành DOS'],
     answer: 1,
@@ -34,6 +46,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 3,
     lesson: 'Bài 1',
+    groupCode: 'Bài 1',
     question: 'Công nghệ nào giúp kết nối các thiết bị vật lý với mạng Internet để tự động truyền nhận dữ liệu?',
     options: ['A. Big Data', 'B. Cloud Computing', 'C. Internet of Things (IoT)', 'D. Artificial Intelligence (AI)'],
     answer: 2,
@@ -42,6 +55,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 4,
     lesson: 'Bài 1',
+    groupCode: 'Bài 1',
     question: 'Trong bài thực hành Lab 1, ứng dụng Google Maps minh họa rõ nhất cho việc sử dụng công nghệ nào?',
     options: ['A. Big Data', 'B. Mobile Payment', 'C. Blockchain', 'D. Robot cơ khí'],
     answer: 0,
@@ -50,6 +64,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 5,
     lesson: 'Bài 1',
+    groupCode: 'Bài 1',
     question: 'Đặc điểm nào sau đây KHÔNG thuộc về cuộc CMCN 4.0?',
     options: ['A. Máy móc có khả năng tự học và tự ra quyết định', 'B. Sử dụng máy hơi nước và cơ khí hóa ngành sản xuất', 'C. Dữ liệu trở thành tài nguyên quan trọng', 'D. Kết nối giữa thế giới vật lý và thế giới số'],
     answer: 1,
@@ -58,6 +73,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 6,
     lesson: 'Bài 1',
+    groupCode: 'Bài 1',
     question: 'Ứng dụng ví điện tử MoMo minh họa cho sự kết hợp của các công nghệ nào?',
     options: ['A. Cloud và Mobile', 'B. AI và Hardware', 'C. Big Data và Cáp quang', 'D. IoT và Robot'],
     answer: 0,
@@ -66,6 +82,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 7,
     lesson: 'Bài 1',
+    groupCode: 'Bài 1',
     question: 'Công nghệ nào cho phép máy tính học từ dữ liệu, nhận diện hình ảnh/giọng nói và hỗ trợ dự đoán ra quyết định?',
     options: ['A. Internet vạn vật (IoT)', 'B. Trí tuệ nhân tạo (AI)', 'C. Phần cứng CPU', 'D. Mạng dây Ethernet'],
     answer: 1,
@@ -76,6 +93,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 8,
     lesson: 'Bài 2',
+    groupCode: 'Bài 2',
     question: 'Chu trình xử lý thông tin cơ bản của máy tính diễn ra theo trình tự nào?',
     options: ['A. Process → Input → Storage → Output', 'B. Input → Process → Output → Storage', 'C. Output → Storage → Input → Process', 'D. Storage → Output → Process → Input'],
     answer: 1,
@@ -84,6 +102,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 9,
     lesson: 'Bài 2',
+    groupCode: 'Bài 2',
     question: "Thành phần phần cứng nào được ví như 'Bộ não' của máy tính, chịu trách nhiệm xử lý các lệnh?",
     options: ['A. RAM', 'B. Hard Disk Drive (HDD)', 'C. Central Processing Unit (CPU)', 'D. Mainboard'],
     answer: 2,
@@ -92,6 +111,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 10,
     lesson: 'Bài 2',
+    groupCode: 'Bài 2',
     question: 'Bộ nhớ RAM có đặc điểm chính nào sau đây?',
     options: ['A. Lưu trữ dữ liệu lâu dài ngay cả khi tắt máy', 'B. Lưu trữ tạm thời chương trình đang chạy và mất dữ liệu khi mất điện', 'C. Là bộ nhớ chỉ đọc không thể ghi', 'D. Có tốc độ xử lý chậm hơn ổ cứng HDD'],
     answer: 1,
@@ -100,6 +120,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 11,
     lesson: 'Bài 2',
+    groupCode: 'Bài 2',
     question: 'Ưu điểm vượt trội của ổ cứng thể rắn SSD so với ổ cứng cơ HDD là gì?',
     options: ['A. Giá thành rẻ hơn trên mỗi GB', 'B. Tốc độ đọc/ghi dữ liệu nhanh hơn và độ bền cao hơn', 'C. Dung lượng lưu trữ luôn lớn hơn HDD', 'D. Dùng đĩa quay cơ học để ghi dữ liệu'],
     answer: 1,
@@ -108,6 +129,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 12,
     lesson: 'Bài 2',
+    groupCode: 'Bài 2',
     question: 'Thiết bị nào sau đây thuộc nhóm Thiết bị nhập (Input Devices)?',
     options: ['A. Màn hình và Máy in', 'B. Bàn phím, Chuột và Microphone', 'C. Loa và Tai nghe', 'D. Ổ cứng SSD và USB'],
     answer: 1,
@@ -116,6 +138,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 13,
     lesson: 'Bài 2',
+    groupCode: 'Bài 2',
     question: 'Xu hướng thu nhỏ tiến trình sản xuất chip (ví dụ từ 7nm → 5nm → 3nm) mang lại lợi ích gì cho CPU?',
     options: ['A. Giúp CPU chạy chậm hơn để đỡ nóng', 'B. Tăng hiệu năng xử lý và tiết kiệm điện năng hơn', 'C. Tăng kích thước vật lý của CPU', 'D. Tăng số lượng đĩa cơ trong máy tính'],
     answer: 1,
@@ -126,6 +149,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 14,
     lesson: 'Bài 3',
+    groupCode: 'Bài 3',
     question: 'Vai trò cốt lõi của Hệ điều hành (Operating System) trong máy tính là gì?',
     options: ['A. Quản lý phân bổ tài nguyên phần cứng và kiểm soát thực thi phần mềm', 'B. Soạn thảo văn bản và duyệt web', 'C. Bảo vệ đĩa cứng khỏi bụi bẩn', 'D. Cung cấp điện áp cho màn hình'],
     answer: 0,
@@ -134,6 +158,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 15,
     lesson: 'Bài 3',
+    groupCode: 'Bài 3',
     question: 'Trên hệ điều hành Windows, câu lệnh CLI nào dùng để xem thông tin chi tiết về cấu hình hệ thống?',
     options: ['A. ping', 'B. systeminfo', 'C. cd', 'D. mkdir'],
     answer: 1,
@@ -142,6 +167,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 16,
     lesson: 'Bài 3',
+    groupCode: 'Bài 3',
     question: "Nguyên tắc 'Đặc quyền tối thiểu' (Least Privilege) khuyến nghị người dùng điều gì?",
     options: ['A. Luôn đăng nhập tài khoản Administrator cho công việc hàng ngày', 'B. Sử dụng tài khoản Standard User cho công việc hàng ngày để hạn chế nguy cơ bị tấn công', 'C. Tắt toàn bộ mật khẩu trên máy tính', 'D. Chia sẻ quyền Admin cho tất cả mọi người'],
     answer: 1,
@@ -150,6 +176,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 17,
     lesson: 'Bài 3',
+    groupCode: 'Bài 3',
     question: 'Công nghệ Ảo hóa (Virtualization) cho phép thực hiện điều gì trên một máy chủ vật lý?',
     options: ['A. Tạo ra nhiều máy tính ảo chạy độc lập nhờ lớp Hypervisor', 'B. Tăng gấp đôi dung lượng thanh RAM vật lý', 'C. Thay đổi màu sắc của vỏ máy tính', 'D. Chuyển ổ cứng SSD thành RAM'],
     answer: 0,
@@ -158,6 +185,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 18,
     lesson: 'Bài 3',
+    groupCode: 'Bài 3',
     question: 'Ưu điểm chính của công nghệ đóng gói ứng dụng Containerization (Docker) so với ảo hóa truyền thống là gì?',
     options: ['A. Phải cài đặt lại toàn bộ hệ điều hành khách (Guest OS)', 'B. Loại bỏ Guest OS dư thừa, chia sẻ chung nhân Kernel giúp ứng dụng nhẹ và di động hơn', 'C. Không thể chạy trên môi trường đám mây', 'D. Yêu cầu phần cứng đắt tiền hơn'],
     answer: 1,
@@ -166,6 +194,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 19,
     lesson: 'Bài 3',
+    groupCode: 'Bài 3',
     question: 'Công cụ nào trên Windows giúp theo dõi trực quan mức độ chiếm dụng CPU, RAM và kết thúc các tiến trình bị treo?',
     options: ['A. Paint', 'B. Task Manager', 'C. Notepad', 'D. Device Manager'],
     answer: 1,
@@ -176,6 +205,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 20,
     lesson: 'Bài 4',
+    groupCode: 'Bài 4',
     question: 'Phần mềm máy tính được chia thành 2 nhóm chính nào?',
     options: ['A. Phần mềm hệ thống và Phần mềm ứng dụng', 'B. Phần mềm miễn phí và Phần mềm trả phí', 'C. Phần mềm trực tuyến và Phần mềm ngoại tuyến', 'D. Phần mềm đồ họa và Phần mềm lập trình'],
     answer: 0,
@@ -184,6 +214,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 21,
     lesson: 'Bài 4',
+    groupCode: 'Bài 4',
     question: 'Theo viện NIST, 3 mô hình dịch vụ Điện toán đám mây cơ bản gồm những gì?',
     options: ['A. HTML, CSS, JavaScript', 'B. SaaS, PaaS, IaaS', 'C. HTTP, FTP, TCP', 'D. CPU, RAM, SSD'],
     answer: 1,
@@ -192,6 +223,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 22,
     lesson: 'Bài 4',
+    groupCode: 'Bài 4',
     question: 'Các dịch vụ như Gmail, Google Docs, Office 365 thuộc mô hình dịch vụ đám mây nào?',
     options: ['A. IaaS (Hạ tầng dịch vụ)', 'B. PaaS (Nền tảng dịch vụ)', 'C. SaaS (Phần mềm dịch vụ)', 'D. Hardware Service'],
     answer: 2,
@@ -200,6 +232,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 23,
     lesson: 'Bài 4',
+    groupCode: 'Bài 4',
     question: 'Mô hình PaaS (Platform as a Service) cung cấp môi trường thích hợp nhất cho đối tượng nào?',
     options: ['A. Người dùng cuối chỉ muốn sửa ảnh', 'B. Các lập trình viên phát triển và triển khai ứng dụng mà không cần quản lý hạ tầng máy chủ', 'C. Kỹ sư xây dựng nhà xưởng', 'D. Người bán hàng online'],
     answer: 1,
@@ -208,6 +241,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 24,
     lesson: 'Bài 4',
+    groupCode: 'Bài 4',
     question: 'Trong bài thực hành Lab 4, bộ phần mềm văn phòng mã nguồn mở nào được tải và cài đặt?',
     options: ['A. Microsoft Office 2021', 'B. Apache OpenOffice', 'C. Adobe Photoshop', 'D. AutoCAD'],
     answer: 1,
@@ -216,6 +250,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 25,
     lesson: 'Bài 4',
+    groupCode: 'Bài 4',
     question: 'Dịch vụ đám mây cung cấp hạ tầng máy chủ ảo, bộ lưu trữ và mạng cho quản trị viên CNTT được gọi là gì?',
     options: ['A. SaaS', 'B. PaaS', 'C. IaaS', 'D. DaaS'],
     answer: 2,
@@ -226,6 +261,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 26,
     lesson: 'Bài 5',
+    groupCode: 'Bài 5',
     question: 'Địa chỉ IP (IPv4) là loại địa chỉ nào của thiết bị khi kết nối mạng?',
     options: ['A. Địa chỉ vật lý 48-bit cố định', 'B. Địa chỉ logic 32-bit dùng để định vị thiết bị trên mạng', 'C. Tên người dùng máy tính', 'D. Mật khẩu Wi-Fi'],
     answer: 1,
@@ -234,6 +270,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 27,
     lesson: 'Bài 5',
+    groupCode: 'Bài 5',
     question: 'Địa chỉ MAC (Physical Address) có đặc điểm nổi bật nào?',
     options: ['A. Thay đổi liên tục mỗi lần bật máy', 'B. Là địa chỉ vật lý 48-bit duy nhất được nhà sản xuất gán cho card mạng (NIC)', 'C. Dùng để đăng nhập Gmail', 'D. Là địa chỉ trang web'],
     answer: 1,
@@ -242,6 +279,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 28,
     lesson: 'Bài 5',
+    groupCode: 'Bài 5',
     question: 'Lệnh `ping` trong cửa sổ dòng lệnh sử dụng giao thức nào để kiểm tra kết nối và đo độ trễ mạng?',
     options: ['A. HTTP', 'B. FTP', 'C. ICMP', 'D. SMTP'],
     answer: 2,
@@ -250,6 +288,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 29,
     lesson: 'Bài 5',
+    groupCode: 'Bài 5',
     question: 'Để kiểm tra địa chỉ IP, địa chỉ MAC và Default Gateway trên máy tính Windows, ta sử dụng câu lệnh nào?',
     options: ['A. ipconfig /all', 'B. ping google.com', 'C. cls', 'D. dir'],
     answer: 0,
@@ -258,6 +297,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 30,
     lesson: 'Bài 5',
+    groupCode: 'Bài 5',
     question: 'Tổ chức quốc tế nào chịu trách nhiệm điều phối và quản lý hệ thống tên miền toàn cầu (Domain Name)?',
     options: ['A. VNNIC', 'B. ICANN', 'C. IEEE', 'D. W3C'],
     answer: 1,
@@ -266,6 +306,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 31,
     lesson: 'Bài 5',
+    groupCode: 'Bài 5',
     question: 'Đơn vị nào tại Việt Nam quản lý và cung cấp tài nguyên tên miền quốc gia `.vn`?',
     options: ['A. VNNIC', 'B. FPT Telecom', 'C. Viettel', 'D. VNPT'],
     answer: 0,
@@ -276,6 +317,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 32,
     lesson: 'Bài 6',
+    groupCode: 'Bài 6',
     question: 'Tư duy máy tính (Computational Thinking) được định nghĩa là gì?',
     options: ['A. Việc bắt chước suy nghĩ giống như một chiếc máy tính', 'B. Kỹ năng tâm trí giúp phân rã và thiết kế các chỉ dẫn giải quyết vấn đề cho máy tính', 'C. Học thuộc lòng các đoạn mã lập trình', 'D. Khả năng gõ bàn phím tốc độ cao'],
     answer: 1,
@@ -284,6 +326,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 33,
     lesson: 'Bài 6',
+    groupCode: 'Bài 6',
     question: '4 bước trụ cột cốt lõi của Tư duy máy tính bao gồm những gì?',
     options: ['A. Download, Install, Run, Uninstall', 'B. Phân rã, Trừu tượng hóa, Nhận diện khuôn mẫu, Thiết kế thuật toán', 'C. Input, Process, Output, Storage', 'D. Hardware, Software, Network, Cloud'],
     answer: 1,
@@ -292,6 +335,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 34,
     lesson: 'Bài 6',
+    groupCode: 'Bài 6',
     question: "Khái niệm 'Low-code' trong phát triển phần mềm có nghĩa là gì?",
     options: ['A. Viết hàng ngàn dòng mã phức tạp từ đầu', 'B. Sử dụng ít mã (simple code), kết hợp kéo thả trực quan để xây dựng ứng dụng nhanh hơn', 'C. Không được phép viết bất kỳ dòng mã nào', 'D. Chỉ lập trình trên điện thoại di động'],
     answer: 1,
@@ -300,6 +344,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 35,
     lesson: 'Bài 6',
+    groupCode: 'Bài 6',
     question: 'Phần mềm Microsoft Power Automate Desktop (PAD) được sử dụng để làm gì?',
     options: ['A. Vẽ tranh đồ họa 3D', 'B. Tự động hóa quy trình lặp đi lặp lại trên máy tính bằng Robot (RPA)', 'C. Trình chiếu slide thuyết trình', 'D. Diệt virus máy tính'],
     answer: 1,
@@ -308,6 +353,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 36,
     lesson: 'Bài 6',
+    groupCode: 'Bài 6',
     question: 'Trong bài thực hành Lab 6, extension nào trên VS Code được dùng để vẽ phác thảo giao diện (Wireframe)?',
     options: ['A. Python Extension', 'B. Draw.io Integration', 'C. Live Server', 'D. Prettier'],
     answer: 1,
@@ -316,6 +362,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 37,
     lesson: 'Bài 6',
+    groupCode: 'Bài 6',
     question: "Đặc điểm nào mô tả đúng nhất về xu hướng lập trình 'No-code'?",
     options: ['A. Yêu cầu bằng đại học chuyên ngành CNTT mới làm được', 'B. Xây dựng hoàn toàn phần mềm qua giao diện kéo thả mà không cần viết dòng mã nào', 'C. Chỉ áp dụng cho việc sửa phần cứng máy tính', 'D. Dùng để cài đặt hệ điều hành'],
     answer: 1,
@@ -326,6 +373,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 38,
     lesson: 'Bài 7',
+    groupCode: 'Bài 7',
     question: "Khái niệm 'Prompt' trong giao tiếp với mô hình AI được hiểu là gì?",
     options: ['A. Bộ vi xử lý phần cứng bên trong máy tính', 'B. Câu lệnh đầu vào (input) cung cấp cho AI để trích xuất phản hồi mong muốn', 'C. Mật khẩu Wi-Fi của máy chủ Google', 'D. Tên của một hệ điều hành mới'],
     answer: 1,
@@ -334,6 +382,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 39,
     lesson: 'Bài 7',
+    groupCode: 'Bài 7',
     question: '4 thành phần cơ bản để cấu thành một Prompt chuẩn hóa hoàn chỉnh gồm những gì?',
     options: ['A. Input, Output, RAM, CPU', 'B. Ngữ cảnh (Context), Chỉ thị (Instruction), Ví dụ (Examples), Định dạng (Format)', 'C. Tiêu đề, Nội dung, Tác giả, Ngày tạo', 'D. HTML, CSS, JS, Tailwind'],
     answer: 1,
@@ -342,6 +391,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 40,
     lesson: 'Bài 7',
+    groupCode: 'Bài 7',
     question: 'Các ứng dụng AI đơn nhiệm hiện nay như FaceID, lọc tin nhắn Spam, trợ lý giọng nói thuộc cấp độ AI nào?',
     options: ['A. ANI (Artificial Narrow Intelligence - AI hẹp)', 'B. AGI (Artificial General Intelligence - AI tổng quát)', 'C. ASI (Artificial Super Intelligence - Siêu AI)', 'D. Robot tự nhận thức'],
     answer: 0,
@@ -350,6 +400,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 41,
     lesson: 'Bài 7',
+    groupCode: 'Bài 7',
     question: 'Trong nền tảng Google AI Studio, khu vực nào cho phép người dùng dùng thử các mô hình và thử nghiệm câu lệnh?',
     options: ['A. Gallery', 'B. Playground', 'C. Dashboard', 'D. Settings'],
     answer: 1,
@@ -358,6 +409,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 42,
     lesson: 'Bài 7',
+    groupCode: 'Bài 7',
     question: "Mục 'Gallery' trong Google AI Studio cung cấp tài nguyên gì cho người học?",
     options: ['A. Nơi bán linh kiện máy tính', 'B. Thư viện các ứng dụng mẫu có sẵn thuộc các dạng mô hình Text, Image, Video', 'C. Nơi đổi mật khẩu tài khoản Google', 'D. Danh sách các bài hát nổi tiếng'],
     answer: 1,
@@ -366,6 +418,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 43,
     lesson: 'Bài 7',
+    groupCode: 'Bài 7',
     question: "Yếu tố nào được ví như 'Nhiên liệu' quyết định chất lượng vận hành và huấn luyện của các mô hình AI?",
     options: ['A. Dữ liệu (Data)', 'B. Màn hình hiển thị', 'C. Vỏ máy tính', 'D. Bàn phím cơ'],
     answer: 0,
@@ -374,6 +427,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 44,
     lesson: 'Bài 7',
+    groupCode: 'Bài 7',
     question: 'Để tích hợp tính năng AI từ Google AI Studio vào phần mềm web tự phát triển, người dùng cần lấy thông tin nào?',
     options: ['A. Mã số sinh viên', 'B. API Key', 'C. Địa chỉ MAC', 'D. Số tài khoản ngân hàng'],
     answer: 1,
@@ -384,6 +438,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 45,
     lesson: 'Bài 8',
+    groupCode: 'Bài 8',
     question: 'Tam giác An toàn thông tin CIA bao gồm 3 nguyên tắc bảo mật cốt lõi nào?',
     options: ['A. Confidentiality (Bảo mật), Integrity (Toàn vẹn), Availability (Sẵn sàng)', 'B. Cloud, Internet, AI', 'C. CPU, Input, Application', 'D. Code, Inspection, Algorithm'],
     answer: 0,
@@ -392,6 +447,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 46,
     lesson: 'Bài 8',
+    groupCode: 'Bài 8',
     question: 'Tiêu chuẩn quốc tế nổi tiếng ISO/IEC 27000 quy định về hệ thống nào trong doanh nghiệp?',
     options: ['A. Hệ thống quản trị chất lượng sản phẩm', 'B. Hệ thống quản lý an toàn thông tin (ISMS)', 'C. Quy chuẩn thiết kế mạng không dây 5G', 'D. Tiêu chuẩn sản xuất máy in'],
     answer: 1,
@@ -400,6 +456,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 47,
     lesson: 'Bài 8',
+    groupCode: 'Bài 8',
     question: 'Tiêu chuẩn quốc gia TCVN 11930:2017 quy định về nội dung gì?',
     options: ['A. Yêu cầu cơ bản về an toàn hệ thống thông tin theo cấp độ', 'B. Hướng dẫn lập trình Python', 'C. Tiêu chuẩn mua sắm laptop cho sinh viên', 'D. Quy định về mã nguồn mở OpenOffice'],
     answer: 0,
@@ -408,6 +465,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 48,
     lesson: 'Bài 8',
+    groupCode: 'Bài 8',
     question: "Công nghệ 'Deepfake' sử dụng AI nhằm mục đích gì nguy hại đến an toàn thông tin?",
     options: ['A. Tăng tốc độ duyệt web', 'B. Tạo ra hình ảnh, video, âm thanh giả mạo tinh vi để lừa đảo hoặc giả mạo danh tính', 'C. Tự động sao lưu dữ liệu sang USB', 'D. Sửa lỗi chính tả trong file Word'],
     answer: 1,
@@ -416,6 +474,7 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 49,
     lesson: 'Bài 8',
+    groupCode: 'Bài 8',
     question: 'Văn bản Luật nào của Việt Nam quy định về hoạt động bảo vệ an ninh quốc gia, trật tự xã hội và quyền lợi hợp pháp trên không gian mạng?',
     options: ['A. Luật Giáo dục', 'B. Luật An ninh mạng (Số 24/2018/QH14)', 'C. Luật Giao thông đường bộ', 'D. Luật Doanh nghiệp'],
     answer: 1,
@@ -424,9 +483,666 @@ export const questionsData: QuizQuestion[] = [
   {
     id: 50,
     lesson: 'Bài 8',
+    groupCode: 'Bài 8',
     question: "Yếu tố 'Tính toàn vẹn' (Integrity) trong tam giác bảo mật CIA đảm bảo điều gì cho dữ liệu?",
     options: ['A. Dữ liệu chỉ được tiếp cận bởi người có thẩm quyền', 'B. Thông tin duy trì sự chính xác, đầy đủ và không bị sửa đổi trái phép', 'C. Hệ thống luôn sẵn sàng truy cập 24/7', 'D. Dữ liệu được nén thành file .zip'],
     answer: 1,
     explanation: 'Tính toàn vẹn (Integrity) đảm bảo dữ liệu không bị thay đổi, hư hỏng hay làm sai lệch một cách trái phép.',
   },
 ];
+
+export const inf201Questions: QuizQuestion[] = [
+  {
+    id: 1,
+    lesson: 'Bài 1: Nhập môn Thông tin, Dữ liệu',
+    groupCode: 'CĐ 1',
+    question: 'Đơn vị dữ liệu nhỏ nhất trong máy tính chỉ có thể nhận giá trị 0 hoặc 1 là gì?',
+    options: ['A. Byte', 'B. Bit', 'C. Kilobyte', 'D. Megabyte'],
+    answer: 1,
+    explanation: 'Bit (Binary Digit) là đơn vị dữ liệu nhỏ nhất trong máy tính, chỉ có giá trị 0 hoặc 1.',
+  },
+  {
+    id: 2,
+    lesson: 'Bài 1: Nhập môn Thông tin, Dữ liệu',
+    groupCode: 'CĐ 1',
+    question: 'Theo bảng quy đổi chuẩn đơn vị đo dữ liệu, 1 Byte bằng bao nhiêu Bits?',
+    options: ['A. 2 bits', 'B. 4 bits', 'C. 8 bits', 'D. 16 bits'],
+    answer: 2,
+    explanation: '1 Byte là nhóm gồm 8 Bits và là đơn vị đo dung lượng dữ liệu phổ biến nhất.',
+  },
+  {
+    id: 3,
+    lesson: 'Bài 2: Thiết bị số thông minh',
+    groupCode: 'CĐ 1',
+    question: 'Đặc điểm nhận diện chính của một thiết bị số thông minh là gì?',
+    options: [
+      'A. Chỉ hoạt động khi kết nối với điện thoại',
+      'B. Tích hợp bộ vi xử lý và có khả năng xử lý, lưu trữ, kết nối dữ liệu',
+      'C. Không thể kết nối với mạng Internet',
+      'D. Chỉ dùng để nghe nhạc và xem phim',
+    ],
+    answer: 1,
+    explanation: 'Thiết bị số thông minh tích hợp bộ vi xử lý và phần mềm giúp tự động xử lý, lưu trữ và truyền tải dữ liệu.',
+  },
+  {
+    id: 4,
+    lesson: 'Bài 3: Kiến trúc phần cứng PC',
+    groupCode: 'CĐ 1',
+    question: "Loại bộ nhớ nào trong máy tính có tính chất 'khả biến' (mất sạch dữ liệu khi tắt nguồn điện)?",
+    options: ['A. Bộ nhớ ROM', 'B. Ổ cứng SSD', 'C. Bộ nhớ RAM', 'D. Thẻ nhớ SD'],
+    answer: 2,
+    explanation: 'Bộ nhớ RAM lưu trữ dữ liệu tạm thời khi máy tính đang hoạt động và sẽ mất sạch dữ liệu khi ngắt nguồn điện.',
+  },
+  {
+    id: 5,
+    lesson: 'Bài 3: Kiến trúc phần cứng PC',
+    groupCode: 'CĐ 1',
+    question: 'Bộ nhớ ROM trong kiến trúc PC được nhà sản xuất nạp sẵn chương trình nào?',
+    options: ['A. Hệ điều hành Windows', 'B. Chương trình khởi động máy (BIOS/UEFI)', 'C. Phần mềm Microsoft Office', 'D. Phần mềm diệt virus'],
+    answer: 1,
+    explanation: 'Bộ nhớ ROM lưu trữ chương trình khởi động máy (BIOS/UEFI) do nhà sản xuất nạp, dữ liệu không bị mất khi tắt nguồn.',
+  },
+  {
+    id: 6,
+    lesson: 'Bài 3: Kiến trúc phần cứng PC',
+    groupCode: 'CĐ 1',
+    question: "Linh kiện nào đóng vai trò là 'bộ não' thực hiện tính toán cốt lõi của máy tính?",
+    options: ['A. Bo mạch chủ (Mainboard)', 'B. Bộ vi xử lý (CPU)', 'C. Nguồn máy tính (PSU)', 'D. Card màn hình (GPU)'],
+    answer: 1,
+    explanation: "Bộ vi xử lý (CPU) là 'bộ não' thực hiện tính toán cốt lõi, hiệu năng được đo bằng xung nhịp (GHz).",
+  },
+  {
+    id: 7,
+    lesson: 'Bài 3: Kiến trúc phần cứng PC',
+    groupCode: 'CĐ 1',
+    question: 'Ưu điểm nổi bật của ổ cứng SSD so với ổ cơ HDD truyền thống là gì?',
+    options: [
+      'A. Giá thành rẻ hơn HDD',
+      'B. Dùng phiến đĩa từ xoay vật lý',
+      'C. Sử dụng chip nhớ Flash, tốc độ đọc/ghi cực nhanh và chống sốc tốt',
+      'D. Dễ bị hỏng hơn khi va đập cơ học',
+    ],
+    answer: 2,
+    explanation: 'Ổ SSD lưu trữ bằng chip nhớ Flash (không có bộ phận chuyển động), tốc độ đọc/ghi cực nhanh và chống sốc tốt.',
+  },
+  {
+    id: 8,
+    lesson: 'Bài 4: Kỹ thuật kết nối ngoại vi',
+    groupCode: 'CĐ 1',
+    question: 'Cổng kết nối truyền tải tín hiệu Analog truyền thống trên máy tính là cổng nào?',
+    options: ['A. Cổng HDMI', 'B. Cổng DisplayPort', 'C. Cổng VGA (D-Sub 15)', 'D. Cổng USB Type-C'],
+    answer: 2,
+    explanation: 'Cổng VGA (D-Sub 15) truyền tín hiệu Analog truyền thống, độ phân giải tối đa thường tới 2K.',
+  },
+  {
+    id: 9,
+    lesson: 'Bài 4: Kỹ thuật kết nối ngoại vi',
+    groupCode: 'CĐ 1',
+    question: 'Cổng kết nối USB Type-C có ưu điểm thiết kế nổi bật nào so với cổng USB Type-A truyền thống?',
+    options: [
+      'A. Chỉ cắm được một chiều cố định',
+      'B. Thiết kế hình bầu dục nhỏ gọn, cắm được hai chiều và hỗ trợ truyền đa năng (Video, Sạc, Data)',
+      'C. Kích thước lớn hơn USB Type-A',
+      'D. Không hỗ trợ sạc nhanh Power Delivery',
+    ],
+    answer: 1,
+    explanation: 'USB Type-C có thiết kế hình bầu dục nhỏ gọn, cắm được hai chiều, tốc độ rất cao và tích hợp truyền đa năng.',
+  },
+  {
+    id: 10,
+    lesson: 'Bài 4: Kỹ thuật kết nối ngoại vi',
+    groupCode: 'CĐ 1',
+    question: 'Tính năng nổi bật của chuẩn kết nối DisplayPort là gì?',
+    options: [
+      'A. Chỉ hỗ trợ tín hiệu hình ảnh Analog',
+      'B. Hỗ trợ độ phân giải rất cao (8K+) và kết nối đa màn hình (MST)',
+      'C. Chỉ dùng cho các thiết bị văn phòng cũ',
+      'D. Không hỗ trợ truyền tín hiệu Audio',
+    ],
+    answer: 1,
+    explanation: 'DisplayPort truyền tín hiệu Digital hiệu năng cao, hỗ trợ độ phân giải 8K+ và tính năng kết nối đa màn hình (MST).',
+  },
+  {
+    id: 11,
+    lesson: 'Bài 5: Hệ điều hành Windows',
+    groupCode: 'CĐ 2',
+    question: "Biểu tượng hệ thống 'This PC' trên màn hình Windows dùng để làm gì?",
+    options: [
+      'A. Chứa các file bị xóa tạm thời',
+      'B. Ghim các ứng dụng đang chạy',
+      'C. Thư mục trung tâm quản trị toàn bộ dữ liệu tệp, thư mục và các phân vùng ổ cứng',
+      'D. Hiển thị thông số dung lượng pin và mạng Wi-Fi',
+    ],
+    answer: 2,
+    explanation: 'This PC là thư mục trung tâm quản trị toàn bộ dữ liệu tệp, thư mục và các phân vùng ổ cứng (C:, D:).',
+  },
+  {
+    id: 12,
+    lesson: 'Bài 5: Hệ điều hành Windows',
+    groupCode: 'CĐ 2',
+    question: 'Khu vực khay hệ thống (System Tray) trên giao diện Windows hiển thị những thông tin nào?',
+    options: [
+      'A. Danh sách tất cả file Word đang mở',
+      'B. Thời gian, kết nối mạng LAN/Wi-Fi, mức pin và Action Center',
+      'C. Cây thư mục gốc D:\\',
+      'D. Nút Start Menu duy nhất',
+    ],
+    answer: 1,
+    explanation: 'System Tray nằm ở góc phải thanh Taskbar, chứa khay thông số hệ thống như thời gian, mạng, mức pin và thông báo.',
+  },
+  {
+    id: 13,
+    lesson: 'Bài 6: Phần mềm ứng dụng, Bản quyền & Tiện ích',
+    groupCode: 'CĐ 2',
+    question: 'Loại phần mềm nào được cấp phép hợp pháp giúp người dùng tuân thủ đúng quyền sở hữu trí tuệ?',
+    options: ['A. Phần mềm bẻ khóa (Crack)', 'B. Phần mềm ứng dụng có bản quyền (License)', 'C. Mã độc Trojan', 'D. Phần mềm quảng cáo gián điệp'],
+    answer: 1,
+    explanation: 'Phần mềm có bản quyền (License) được cấp phép sử dụng chính thức, đảm bảo an toàn và đúng quy định pháp luật.',
+  },
+  {
+    id: 14,
+    lesson: 'Bài 6: Phần mềm ứng dụng, Bản quyền & Tiện ích',
+    groupCode: 'CĐ 2',
+    question: 'Driver máy in đóng vai trò gì trong quá trình vận hành thiết bị?',
+    options: [
+      'A. Là phần mềm thiết kế bản vẽ CAD',
+      'B. Là phần mềm diệt virus cho máy in',
+      'C. Là phần mềm dịch thuật trung gian giúp Hệ điều hành điều khiển và giao tiếp với phần cứng máy in',
+      'D. Là sợi cáp kết nối vật lý USB',
+    ],
+    answer: 2,
+    explanation: 'Driver máy in dịch lệnh in từ hệ điều hành thành mã máy in hiểu được để điều khiển phần cứng.',
+  },
+  {
+    id: 15,
+    lesson: 'Bài 7: Quản lý tệp',
+    groupCode: 'CĐ 2',
+    question: 'Phím tắt nào giúp đổi tên nhanh một tệp tin hoặc thư mục đang được chọn trong Windows?',
+    options: ['A. F1', 'B. F2', 'C. F5', 'D. F12'],
+    answer: 1,
+    explanation: 'Nhấn phím F2 cho phép đổi tên nhanh tệp tin/thư mục đang chọn mà không cần bấm chuột phải.',
+  },
+  {
+    id: 16,
+    lesson: 'Bài 7: Quản lý tệp',
+    groupCode: 'CĐ 2',
+    question: 'Tổ hợp phím nào dùng để xóa vĩnh viễn tệp tin mà không chuyển vào Thùng rác (Recycle Bin)?',
+    options: ['A. Ctrl + Delete', 'B. Alt + Delete', 'C. Shift + Delete', 'D. Ctrl + X'],
+    answer: 2,
+    explanation: 'Shift + Delete xóa vĩnh viễn tệp tin khỏi hệ thống mà không lưu trữ tạm trong Thùng rác.',
+  },
+  {
+    id: 17,
+    lesson: 'Bài 8: Đóng gói dữ liệu bảo mật',
+    groupCode: 'CĐ 2',
+    question: "Đặc điểm của thuật toán nén dữ liệu 'Lossless' (Không mất mát) là gì?",
+    options: [
+      'A. Làm giảm chất lượng hình ảnh và mất file gốc',
+      'B. Giảm dung lượng tệp và khôi phục chính xác 100% dữ liệu ban đầu khi giải nén',
+      'C. Chỉ nén được tệp âm thanh',
+      'D. Không thể đặt mật khẩu bảo vệ',
+    ],
+    answer: 1,
+    explanation: 'Nén Lossless tối ưu thuật toán giảm dung lượng và đảm bảo giải nén khôi phục 100% dữ liệu ban đầu.',
+  },
+  {
+    id: 18,
+    lesson: 'Bài 8: Đóng gói dữ liệu bảo mật',
+    groupCode: 'CĐ 2',
+    question: "Khi đặt mật khẩu tệp nén WinRAR, tùy chọn 'Encrypt file names' có tác dụng gì?",
+    options: [
+      'A. Xóa bỏ mật khẩu nén',
+      'B. Ẩn và mã hóa toàn bộ tên các tệp tin bên trong tệp nén',
+      'C. Tự động gửi tệp qua Email',
+      'D. Chuyển tệp nén thành định dạng PDF',
+    ],
+    answer: 1,
+    explanation: 'Tích chọn Encrypt file names sẽ mã hóa ẩn danh sách tên tệp bên trong, yêu cầu nhập đúng mật khẩu mới xem được cấu trúc tệp.',
+  },
+  {
+    id: 19,
+    lesson: 'Bài 9: Bảo vệ dữ liệu',
+    groupCode: 'CĐ 2',
+    question: "Trong chiến lược sao lưu an toàn 3-2-1, quy tắc '2' yêu cầu điều gì?",
+    options: [
+      'A. Lưu dữ liệu trên 2 hệ điều hành khác nhau',
+      'B. Lưu trữ bản sao trên 2 loại thiết bị vật lý khác nhau (ví dụ: Ổ cứng PC và USB/Ổ di động)',
+      'C. Tạo 2 tài khoản Google Drive',
+      'D. Sao lưu 2 lần mỗi ngày',
+    ],
+    answer: 1,
+    explanation: 'Quy tắc 2 yêu cầu lưu dữ liệu trên ít nhất 2 loại thiết bị vật lý khác nhau để tránh rủi ro hỏng hóc đồng loạt.',
+  },
+  {
+    id: 20,
+    lesson: 'Bài 9: Bảo vệ dữ liệu',
+    groupCode: 'CĐ 2',
+    question: "Hình thức sao lưu 'Incremental Backup' (Sao lưu phần thay đổi) có ưu điểm chính là gì?",
+    options: [
+      'A. Sao chép lại toàn bộ dữ liệu từ đầu',
+      'B. Chỉ sao chép những dữ liệu mới được thêm vào hoặc sửa đổi kể từ lần backup trước, rất nhanh và tiết kiệm bộ nhớ',
+      'C. Tốn nhiều dung lượng ổ cứng nhất',
+      'D. Không hỗ trợ khôi phục dữ liệu',
+    ],
+    answer: 1,
+    explanation: 'Incremental Backup chỉ chụp lại phần dữ liệu mới hoặc bị thay đổi, giúp tiến trình backup diễn ra cực nhanh.',
+  },
+  {
+    id: 21,
+    lesson: 'Bài 10: Vận hành thiết bị in ấn cơ bản',
+    groupCode: 'CĐ 3',
+    question: 'Công nghệ máy in nào khuyến dùng để in văn bản nhờ tốc độ cao, chữ sắc nét và tiết kiệm chi phí?',
+    options: ['A. Máy in kim', 'B. Máy in phun màu', 'C. Máy in Laser (sử dụng mực bột khô)', 'D. Máy in nhiệt hóa đơn'],
+    answer: 2,
+    explanation: 'Máy in Laser dùng mực bột khô, cho tốc độ in cao, chữ sắc nét và chi phí tối ưu khi in văn bản.',
+  },
+  {
+    id: 22,
+    lesson: 'Bài 10: Vận hành thiết bị in ấn cơ bản',
+    groupCode: 'CĐ 3',
+    question: "Máy in ảo 'Microsoft Print to PDF' tích hợp trong Windows mang lại lợi ích gì?",
+    options: [
+      'A. In tài liệu ra giấy màu tự động',
+      'B. Xuất tài liệu trực tiếp ra tệp PDF chuẩn hóa để kiểm tra bố cục trước khi in giấy thật',
+      'C. Tự động kết nối với máy in vật lý qua Wi-Fi',
+      'D. Quét văn bản giấy thành file Word',
+    ],
+    answer: 1,
+    explanation: 'Microsoft Print to PDF giúp xuất file PDF chuẩn hóa, bảo toàn phông chữ và kiểm tra bố cục trang trước khi in.',
+  },
+  {
+    id: 23,
+    lesson: 'Bài 11: Kỹ thuật in ấn văn bản & Quy chuẩn phòng thực hành',
+    groupCode: 'CĐ 3',
+    question: "Nếu chọn tính năng 'Collate' (Ghép bộ) khi in 3 bộ tài liệu (mỗi bộ 4 trang), máy in sẽ xuất các trang theo thứ tự nào?",
+    options: [
+      'A. In hết trang 1 (3 tờ), rồi đến trang 2 (3 tờ), trang 3 (3 tờ), trang 4 (3 tờ)',
+      'B. In từ trang 1 đến trang 4 thành bộ thứ nhất, rồi tiếp tục trọn bộ thứ hai và thứ ba',
+      'C. Chỉ in đúng trang 1 rồi dừng lại',
+      'D. In ngược từ trang 4 về trang 1 cho cả 3 bộ xếp chồng lên nhau',
+    ],
+    answer: 1,
+    explanation: 'Tính năng Collate xếp bộ tài liệu dài theo thứ tự lần lượt từng bộ (1-2-3-4 cho bộ 1, rồi đến bộ 2, bộ 3).',
+  },
+  {
+    id: 24,
+    lesson: 'Bài 11: Kỹ thuật in ấn văn bản & Quy chuẩn phòng thực hành',
+    groupCode: 'CĐ 3',
+    question: "Khi lệnh in bị kẹt treo báo lỗi 'Error - Printing', cần mở cửa sổ dịch vụ (services.msc) và làm gì với dịch vụ 'Print Spooler'?",
+    options: [
+      'A. Xóa dịch vụ Print Spooler',
+      'B. Nhấp chuột phải Stop sau đó nhấp Start lại dịch vụ Print Spooler',
+      'C. Đổi tên dịch vụ thành Microsoft Print',
+      'D. Tắt máy tính và rút cáp nguồn máy in',
+    ],
+    answer: 1,
+    explanation: 'Đặt lại (Restart) dịch vụ Print Spooler giúp dọn sạch hàng đợi lệnh in bị kẹt và phục hồi khả năng in ấn.',
+  },
+  {
+    id: 25,
+    lesson: 'Bài 12: Tổng quan hạ tầng Mạng máy tính',
+    groupCode: 'CĐ 3',
+    question: 'Thiết bị mạng nào trực tiếp kết nối các máy tính trong dải LAN nội bộ bằng cách đọc địa chỉ MAC vật lý duy nhất?',
+    options: ['A. Bộ định tuyến Router', 'B. Bộ chuyển mạch Switch', 'C. Điểm truy cập Wi-Fi (AP)', 'D. Modem ADSL'],
+    answer: 1,
+    explanation: 'Switch chuyển tiếp gói tin nội bộ LAN dựa trên địa chỉ MAC duy nhất của từng card mạng thiết bị.',
+  },
+  {
+    id: 26,
+    lesson: 'Bài 12: Tổng quan hạ tầng Mạng máy tính',
+    groupCode: 'CĐ 3',
+    question: 'Thiết bị đóng vai trò là cầu nối định tuyến kết nối giữa mạng nội bộ LAN và mạng Internet diện rộng (WAN) là gì?',
+    options: ['A. Máy in mạng', 'B. Bộ định tuyến Router', 'C. Card mạng NIC', 'D. Dây cáp mạng CAT6'],
+    answer: 1,
+    explanation: 'Router đọc địa chỉ IP logic để định tuyến gói tin giữa dải mạng LAN nội bộ và mạng WAN/Internet.',
+  },
+  {
+    id: 27,
+    lesson: 'Bài 13: Kỹ thuật thiết lập mạng LAN',
+    groupCode: 'CĐ 3',
+    question: 'Địa chỉ IPv4 chuẩn có cấu trúc thể hiện như thế nào?',
+    options: [
+      'A. Gồm 6 cặp chữ cái hex',
+      'B. Gồm 4 nhóm số thập phân ngăn cách bởi dấu chấm (ví dụ: 192.168.1.15)',
+      'C. Dãy 12 chữ số liền nhau',
+      'D. Chuỗi ký tự chứa ký hiệu @',
+    ],
+    answer: 1,
+    explanation: 'IPv4 là địa chỉ định danh duy nhất của thiết bị, gồm 4 nhóm số thập phân ngăn cách bởi dấu chấm.',
+  },
+  {
+    id: 28,
+    lesson: 'Bài 13: Kỹ thuật thiết lập mạng LAN',
+    groupCode: 'CĐ 3',
+    question: 'Khi xảy ra sự cố hai máy tính bị gán trùng địa chỉ IP (IP Conflict), lệnh CMD nào dùng để xin cấp IP mới từ DHCP?',
+    options: [
+      'A. ipconfig /flushdns',
+      'B. ipconfig /release giải phóng IP cũ, sau đó ipconfig /renew để nhận IP mới',
+      'C. ping 127.0.0.1',
+      'D. tracert google.com',
+    ],
+    answer: 1,
+    explanation: 'Lệnh `ipconfig /release` giải phóng IP bị trùng và `ipconfig /renew` xin cấp lại IP mới từ DHCP Server.',
+  },
+  {
+    id: 29,
+    lesson: 'Bài 13: Kỹ thuật thiết lập mạng LAN',
+    groupCode: 'CĐ 3',
+    question: 'Cơ chế gán địa chỉ IP tĩnh (Static IP) phù hợp với những thiết bị nào trong phòng máy?',
+    options: [
+      'A. Điện thoại di động của học sinh',
+      'B. Máy in, máy chủ dữ liệu (File Server), camera an ninh để liên lạc cố định ổn định',
+      'C. Laptop cá nhân di chuyển liên tục',
+      'D. Thiết bị kết nối Wi-Fi vãng lai',
+    ],
+    answer: 1,
+    explanation: 'IP tĩnh được gán thủ công cố định, phù hợp với máy chủ, máy in, camera để thiết bị khác dễ dàng kết nối.',
+  },
+  {
+    id: 30,
+    lesson: 'Bài 14: Chia sẻ tài nguyên mạng LAN',
+    groupCode: 'CĐ 3',
+    question: 'Giao thức chuẩn nào được sử dụng để chia sẻ tệp tin và máy in trong mạng nội bộ Windows?',
+    options: ['A. HTTP', 'B. SMB (Server Message Block)', 'C. FTP', 'D. SMTP'],
+    answer: 1,
+    explanation: 'Giao thức SMB cho phép máy khách gửi yêu cầu SMB Request đến máy chủ để truy cập tệp và máy in chia sẻ.',
+  },
+  {
+    id: 31,
+    lesson: 'Bài 14: Chia sẻ tài nguyên mạng LAN',
+    groupCode: 'CĐ 3',
+    question: 'Cú pháp đường dẫn mạng UNC chuẩn để máy con kết nối đến thư mục chia sẻ trên máy chủ là gì?',
+    options: [
+      'A. http://Dia_chi_IP/Thu_muc',
+      'B. \\\\Dia_chi_IP_May_Chia_Se\\Thu_muc_Chia_Se',
+      'C. C:\\Thu_muc_Chia_Se',
+      'D. ftp://May_Chia_Se',
+    ],
+    answer: 1,
+    explanation: 'Đường dẫn mạng UNC có dạng `\\\\Dia_chi_IP_May_Chia_Se\\Thu_muc_Chia_Se` (ví dụ: `\\\\192.168.1.200\\Tai_Lieu`).',
+  },
+  {
+    id: 32,
+    lesson: 'Bài 14: Chia sẻ tài nguyên mạng LAN',
+    groupCode: 'CĐ 3',
+    question: 'Phân quyền thư mục READ (Chỉ đọc) trên mạng LAN cấp cho máy con những quyền hạn nào?',
+    options: [
+      'A. Được xem, sao chép tệp về máy con, nhưng KHÔNG được sửa, xóa hoặc đổi tên tệp gốc',
+      'B. Cho phép chỉnh sửa trực tiếp và xóa tệp gốc trên máy chủ',
+      'C. Cho phép tạo thêm thư mục mới trên máy chủ',
+      'D. Toàn quyền thay đổi mật khẩu máy chủ',
+    ],
+    answer: 0,
+    explanation: 'Quyền Read cho phép xem và copy tệp, nhưng ngăn chặn các thao tác can thiệp chỉnh sửa, xóa hay đổi tên file gốc.',
+  },
+  {
+    id: 33,
+    lesson: 'Bài 15: Chẩn đoán mạng bằng dòng lệnh',
+    groupCode: 'CĐ 4',
+    question: 'Lệnh `ipconfig /all` trong Windows hiển thị thêm thông tin chi tiết nào so với lệnh `ipconfig` thường?',
+    options: [
+      'A. Tốc độ quạt tản nhiệt CPU',
+      'B. Địa chỉ vật lý MAC duy nhất của thấu thẻ mạng, thông tin DHCP Server và DNS Server',
+      'C. Mật khẩu tài khoản email',
+      'D. Danh sách phần mềm diệt virus',
+    ],
+    answer: 1,
+    explanation: 'Lệnh `ipconfig /all` đọc đầy đủ thông số chi tiết như địa chỉ MAC (Physical Address), DHCP Server và DNS Server.',
+  },
+  {
+    id: 34,
+    lesson: 'Bài 15: Chẩn đoán mạng bằng dòng lệnh',
+    groupCode: 'CĐ 4',
+    question: 'Thực hiện lệnh `ping 127.0.0.1` nhằm mục đích kiểm tra thành phần nào?',
+    options: [
+      'A. Kiểm tra kết nối ra Internet WAN',
+      'B. Kiểm tra Card mạng nội bộ (NIC) trên máy tính cá nhân xem có hoạt động tốt không',
+      'C. Kiểm tra đường dây cáp mạng đến Router',
+      'D. Kiểm tra máy in phòng lab',
+    ],
+    answer: 1,
+    explanation: 'Địa chỉ 127.0.0.1 là loopback IP, dùng để test card mạng NIC nội bộ của chính máy tính đang thao tác.',
+  },
+  {
+    id: 35,
+    lesson: 'Bài 15: Chẩn đoán mạng bằng dòng lệnh',
+    groupCode: 'CĐ 4',
+    question: 'Lệnh `tracert` (Trace Route) mang lại lợi ích chính nào khi chẩn đoán sự cố mạng?',
+    options: [
+      'A. Xóa mã độc trên đĩa cứng',
+      'B. Giúp theo dõi đường đi của gói tin qua từng trạm Router và xác định chính xác vị trí bị nghẽn/đứt mạng',
+      'C. Đổi tên địa chỉ MAC của máy',
+      'D. Tăng tốc độ đường truyền Wi-Fi',
+    ],
+    answer: 1,
+    explanation: 'Lệnh tracert hiển thị danh sách từng trạm trung gian (Hop Router) và độ trễ RTT để phát hiện điểm sự cố nghẽn mạng.',
+  },
+  {
+    id: 36,
+    lesson: 'Bài 16: Dịch vụ Internet',
+    groupCode: 'CĐ 4',
+    question: 'Dịch vụ DNS (Domain Name System) trên Internet đảm nhận nhiệm vụ gì?',
+    options: [
+      'A. Lưu trữ tập tin đồ họa',
+      'B. Phân giải tên miền dạng văn bản dễ nhớ (ví dụ: google.com) thành địa chỉ IP logic (ví dụ: 142.250.190.46)',
+      'C. Nén tệp tin trực tuyến',
+      'D. Cấp nguồn điện cho máy tính',
+    ],
+    answer: 1,
+    explanation: 'Máy chủ DNS đóng vai trò phân giải chuyển đổi tên miền thân thiện thành địa chỉ IP máy chủ để duyệt web.',
+  },
+  {
+    id: 37,
+    lesson: 'Bài 17: Tìm kiếm dữ liệu nâng cao',
+    groupCode: 'CĐ 4',
+    question: 'Khi tìm kiếm trên Google, đặt từ khóa trong cặp dấu ngoặc kép `"cụm từ tìm kiếm"` có tác dụng gì?',
+    options: [
+      'A. Bỏ qua từ khóa đó',
+      'B. Bắt buộc kết quả tìm kiếm phải chứa chính xác cụm từ cố định theo đúng thứ tự',
+      'C. Tìm kiếm hình ảnh 3D',
+      'D. Dịch từ khóa sang tiếng Anh',
+    ],
+    answer: 1,
+    explanation: 'Dấu ngoặc kép `" "` là cú pháp tìm kiếm chính xác nguyên cụm từ, giúp loại bỏ các trang web chứa từ rời rạc.',
+  },
+  {
+    id: 38,
+    lesson: 'Bài 18: Kiểm chứng thông tin',
+    groupCode: 'CĐ 4',
+    question: 'Nguyên tắc quan trọng nhất để xác minh tin tức giả mạo (Fake news) trên mạng xã hội là gì?',
+    options: [
+      'A. Chia sẻ ngay lập tức lên trang cá nhân',
+      'B. Kiểm tra nguồn phát hành, tác giả và đối chiếu chéo thông tin với các cơ quan báo chí chính thống',
+      'C. Tin tưởng hoàn toàn vào hình ảnh minh họa',
+      'D. Chỉ đọc tiêu đề bài viết',
+    ],
+    answer: 1,
+    explanation: 'Kiểm chứng thông tin yêu cầu đối chiếu đa chiều từ các nguồn báo chí chính thống, xác minh cơ quan phát hành đáng tin cậy.',
+  },
+  {
+    id: 39,
+    lesson: 'Bài 19: Thiết lập Email',
+    groupCode: 'CĐ 4',
+    question: 'Giao thức chuẩn được sử dụng để gửi thư điện tử (Email) đi từ máy khách đến máy chủ thư là gì?',
+    options: ['A. POP3', 'B. IMAP', 'C. SMTP', 'D. HTTPS'],
+    answer: 2,
+    explanation: 'SMTP (Simple Mail Transfer Protocol) là giao thức chuyên dụng đảm nhận việc chuyển gửi thư điện tử đi.',
+  },
+  {
+    id: 40,
+    lesson: 'Bài 20: Quản lý hộp thư',
+    groupCode: 'CĐ 4',
+    question: 'Theo quy chuẩn quản lý hộp thư, khi đính kèm tệp có dung lượng vượt quá bao nhiêu MB ta nên chuyển sang gửi link Google Drive?',
+    options: ['A. 5MB', 'B. 10MB', 'C. 25MB', 'D. 50MB'],
+    answer: 2,
+    explanation: 'Các dịch vụ Email thường giới hạn tệp đính kèm 25MB, do đó tệp nặng hơn 25MB cần tải lên Drive và chia sẻ đường link.',
+  },
+  {
+    id: 41,
+    lesson: 'Bài 20: Quản lý hộp thư',
+    groupCode: 'CĐ 4',
+    question: "Phương pháp quản lý 'Inbox Zero' hướng tới mục tiêu nào?",
+    options: [
+      'A. Xóa toàn bộ tài khoản Email',
+      'B. Dọn dẹp hòm thư hàng ngày bằng cách phân loại, xử lý ngay hoặc xóa thư rác để giữ hộp thư gọn gàng',
+      'C. Không bao giờ trả lời thư',
+      'D. Tự động chuyển tất cả thư vào mục Spam',
+    ],
+    answer: 1,
+    explanation: 'Inbox Zero là phương pháp dọn dẹp phân loại hòm thư liên tục, tránh tích tụ thư chưa đọc gây gián đoạn công việc.',
+  },
+  {
+    id: 42,
+    lesson: 'Bài 21: Bảo vệ danh tính trên không gian mạng',
+    groupCode: 'CĐ 5',
+    question: 'Danh tính số (Digital Identity) của một cá nhân trên không gian mạng bao gồm yếu tố nào?',
+    options: [
+      'A. Chỉ gồm họ tên trên căn cước công dân',
+      'B. Tập hợp các thông tin định danh cá nhân, tài khoản đăng nhập, lịch sử hoạt động và dữ liệu số trên mạng',
+      'C. Địa chỉ IP cố định của nhà mạng',
+      'D. Mật khẩu Wi-Fi nhà riêng',
+    ],
+    answer: 1,
+    explanation: 'Danh tính số là đại diện điện tử của cá nhân trên mạng, gồm tài khoản, thông tin định danh và dấu chân kỹ thuật số.',
+  },
+  {
+    id: 43,
+    lesson: 'Bài 22: Phân loại mã độc (Malware)',
+    groupCode: 'CĐ 5',
+    question: 'Chủng loại mã độc nào có khả năng tự nhân bản và độc lập lây lan qua mạng máy tính mà không cần bám vào tệp tin vật chủ?',
+    options: ['A. Virus', 'B. Worm (Sâu máy tính)', 'C. Keylogger', 'D. Adware'],
+    answer: 1,
+    explanation: 'Worm (Sâu máy tính) tự lây lan độc lập qua mạng giữa các máy tính mà không phụ thuộc vào tệp vật chủ như Virus.',
+  },
+  {
+    id: 44,
+    lesson: 'Bài 22: Phân loại mã độc (Malware)',
+    groupCode: 'CĐ 5',
+    question: 'Mã độc Trojan (Cửa sau) tấn công hệ thống bằng thủ đoạn nào?',
+    options: [
+      'A. Hiển thị quảng cáo liên tục',
+      'B. Núp bóng/giả mạo dưới dạng phần mềm hữu ích hợp lệ để lừa người dùng cài đặt, sau đó mở cửa sau cho kẻ tấn công',
+      'C. Khóa bàn phím vật lý',
+      'D. Làm hỏng màn hình máy tính',
+    ],
+    answer: 1,
+    explanation: 'Trojan ngụy trang thành ứng dụng vô hại/hữu ích để xâm nhập và âm thầm mở cửa sau (backdoor) điều khiển máy.',
+  },
+  {
+    id: 45,
+    lesson: 'Bài 22: Phân loại mã độc (Malware)',
+    groupCode: 'CĐ 5',
+    question: 'Dòng mã độc Ransomware gây nguy hiểm cho dữ liệu người dùng bằng cách nào?',
+    options: [
+      'A. Đổi hình nền máy tính',
+      'B. Mã hóa toàn bộ tệp tin dữ liệu và đòi tiền chuộc để cung cấp khóa giải mã',
+      'C. Ghi lại các phím bấm bàn phím',
+      'D. Tắt nguồn máy tính liên tục',
+    ],
+    answer: 1,
+    explanation: 'Ransomware khóa mã hóa các file dữ liệu quan trọng và hiển thị thông báo đòi tiền chuộc mới khôi phục file.',
+  },
+  {
+    id: 46,
+    lesson: 'Bài 23: Thiết lập bảo mật tài khoản',
+    groupCode: 'CĐ 5',
+    question: 'Giải pháp bảo mật MFA (Xác thực nhiều yếu tố) giúp bảo vệ tài khoản như thế nào?',
+    options: [
+      'A. Đặt mật khẩu ngắn dễ nhớ',
+      'B. Yêu cầu thêm bước xác thực thứ 2 (như mã OTP điện thoại/App) ngoài mật khẩu khi đăng nhập',
+      'C. Cho phép đăng nhập không cần mật khẩu',
+      'D. Tự động chia sẻ mật khẩu cho đồng nghiệp',
+    ],
+    answer: 1,
+    explanation: 'MFA tăng cường an toàn bằng cách buộc người dùng cung cấp tối thiểu 2 yếu tố xác thực trước khi truy cập tài khoản.',
+  },
+  {
+    id: 47,
+    lesson: 'Bài 24: Vận hành Microsoft Defender',
+    groupCode: 'CĐ 5',
+    question: 'Ưu thế vượt trội của phần mềm Microsoft Defender tích hợp sẵn trên hệ điều hành Windows là gì?',
+    options: [
+      'A. Phải trả phí bản quyền hàng tháng',
+      'B. Miễn phí, chạy ngầm bảo vệ thời gian thực, không làm nặng máy và tự động quét mã độc USB',
+      'C. Chỉ chạy khi không có kết nối Internet',
+      'D. Cần xóa hệ điều hành Windows để cài đặt',
+    ],
+    answer: 1,
+    explanation: 'Microsoft Defender là giải pháp diệt virus tích hợp sẵn hoàn toàn miễn phí, tối ưu tương thích và bảo vệ thời gian thực.',
+  },
+  {
+    id: 48,
+    lesson: 'Bài 25: Làm quen với điện toán đám mây',
+    groupCode: 'CĐ 6',
+    question: 'Trong không gian lưu trữ Google Drive, các tệp tin chuyển vào Thùng rác (Trash) sẽ tự động bị xóa vĩnh viễn sau bao nhiêu ngày?',
+    options: ['A. 7 ngày', 'B. 15 ngày', 'C. 30 ngày', 'D. 60 ngày'],
+    answer: 2,
+    explanation: 'Thùng rác Google Drive tự động dọn dẹp tiêu hủy sạch các tệp bị xóa sau khoảng thời gian 30 ngày.',
+  },
+  {
+    id: 49,
+    lesson: 'Bài 26: Số hóa tài nguyên học tập',
+    groupCode: 'CĐ 6',
+    question: 'Thói quen nào giúp học sinh bảo đảm tài nguyên học tập không bị mất mát khi máy tính phòng lab bị reset?',
+    options: [
+      'A. Lưu tệp ở màn hình Desktop máy phòng lab',
+      'B. Tập thói quen số hóa và tải bài học lên đám mây (Google Drive) ngay sau mỗi buổi thực hành',
+      'C. Tắt máy tính không cần lưu bài',
+      'D. Đổi tên tệp thành file ẩn',
+    ],
+    answer: 1,
+    explanation: 'Số hóa tài nguyên học tập lên mây giúp học sinh truy cập bài làm ở bất cứ đâu, đề phòng mất file do ổ cứng phòng lab bị xoá.',
+  },
+  {
+    id: 50,
+    lesson: 'Bài 27: Thiết lập đồng bộ tự động PC-Cloud',
+    groupCode: 'CĐ 6',
+    question: "Cơ chế đồng bộ 'Stream files' của Google Drive Desktop mang lại ưu điểm gì?",
+    options: [
+      'A. Tải toàn bộ dữ liệu đám mây về chiếm trọn dung lượng ổ cứng PC',
+      'B. Tệp tin nằm trên mây trực tuyến, chỉ tải về khi bấm mở, giúp tiết kiệm tối đa dung lượng đĩa cứng PC',
+      'C. Không cho phép mở file khi có Internet',
+      'D. Tự động xóa file gốc trên mây',
+    ],
+    answer: 1,
+    explanation: 'Cơ chế Stream files giữ file trên đám mây trực tuyến và tải nhanh khi sử dụng, giúp giải phóng tối đa bộ nhớ đĩa cứng PC.',
+  },
+];
+
+export const SUBJECTS: SubjectMeta[] = [
+  {
+    id: 'cntt40',
+    code: 'CNTT 4.0',
+    name: 'Công nghệ thông tin 4.0',
+    shortName: 'CNTT 4.0',
+    description: 'CMCN 4.0, phần cứng PC, hệ điều hành, điện toán đám mây, mạng & IoT, tư duy máy tính, AI và an toàn thông tin.',
+    durationSeconds: QUIZ_DURATION_SECONDS,
+    lessonSummary: '8 bài học',
+    questions: cntt40Questions,
+    groups: cntt40Groups,
+  },
+  {
+    id: 'inf201',
+    code: 'INF201',
+    name: 'Tin học 10',
+    shortName: 'Tin học 10',
+    description: 'Dữ liệu, thiết bị số, phần cứng PC, Windows, nén & sao lưu, in ấn, mạng LAN, Internet, Email, bảo mật & đám mây.',
+    durationSeconds: QUIZ_DURATION_SECONDS,
+    lessonSummary: '27 bài (6 chủ đề)',
+    questions: inf201Questions,
+    groups: inf201Groups,
+  },
+];
+
+export const SUBJECT_MAP: Record<SubjectId, SubjectMeta> = {
+  cntt40: SUBJECTS[0],
+  inf201: SUBJECTS[1],
+};
+
+export function getSubjectMeta(subjectId?: string | null): SubjectMeta {
+  return subjectId === 'inf201' ? SUBJECT_MAP.inf201 : SUBJECT_MAP.cntt40;
+}
+
+// Legacy exports kept for convenience
+export const lessonsMeta = cntt40Groups;
+export const questionsData = cntt40Questions;

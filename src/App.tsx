@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signOut, User } from 'firebase/auth';
 import {
   collection,
@@ -21,7 +21,7 @@ import { HomeView } from './components/HomeView';
 import { Navbar } from './components/Navbar';
 import { QuizView } from './components/QuizView';
 import { ResultView } from './components/ResultView';
-import { questionsData, QUIZ_DURATION_SECONDS } from './data/questions';
+import { DEFAULT_MAX_ATTEMPTS, getSubjectMeta, QUIZ_DURATION_SECONDS } from './data/questions';
 import {
   auth,
   AuthErrorDetail,
@@ -33,10 +33,25 @@ import {
   signInWithGoogle,
   testConnection,
 } from './lib/firebase';
-import { FIELD_LIMITS, gradeQuiz, normalizeAnswersList } from './lib/validation';
-import { AppView, QuizSubmission, UserProfile } from './types/quiz';
+import {
+  computeAttemptQuota,
+  FIELD_LIMITS,
+  gradeQuiz,
+  normalizeAnswersList,
+} from './lib/validation';
+import {
+  AppView,
+  AttemptOverride,
+  QuizSubmission,
+  StudentAttemptQuota,
+  SubjectId,
+  SubjectSetting,
+  UserProfile,
+} from './types/quiz';
 
 interface LocalQuizDraft {
+  subjectId: SubjectId;
+  attemptNumber: number;
   answers: number[];
   startedAtMs: number;
   endsAtMs: number;
@@ -44,22 +59,29 @@ interface LocalQuizDraft {
   studentCode: string;
 }
 
-const getDraftKey = (uid: string) => `cntt40_draft_${uid}`;
+const DEFAULT_SETTINGS: Record<SubjectId, SubjectSetting> = {
+  cntt40: { subjectId: 'cntt40', defaultMaxAttempts: DEFAULT_MAX_ATTEMPTS, allowUnlimited: false },
+  inf201: { subjectId: 'inf201', defaultMaxAttempts: DEFAULT_MAX_ATTEMPTS, allowUnlimited: false },
+};
 
-function readDraft(uid: string): LocalQuizDraft | null {
+const getDraftKey = (uid: string, subjectId: SubjectId) => `quiz_draft_${uid}_${subjectId}`;
+
+function readDraft(uid: string, subjectId: SubjectId): LocalQuizDraft | null {
   try {
-    const raw = window.localStorage.getItem(getDraftKey(uid));
+    const raw = window.localStorage.getItem(getDraftKey(uid, subjectId));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as LocalQuizDraft;
     if (!Array.isArray(parsed.answers) || typeof parsed.endsAtMs !== 'number') {
       return null;
     }
     if (parsed.endsAtMs <= Date.now()) {
-      window.localStorage.removeItem(getDraftKey(uid));
+      window.localStorage.removeItem(getDraftKey(uid, subjectId));
       return null;
     }
     return {
       ...parsed,
+      subjectId: parsed.subjectId === 'inf201' ? 'inf201' : 'cntt40',
+      attemptNumber: Number(parsed.attemptNumber) >= 1 ? Number(parsed.attemptNumber) : 1,
       answers: normalizeAnswersList(parsed.answers),
     };
   } catch {
@@ -69,39 +91,40 @@ function readDraft(uid: string): LocalQuizDraft | null {
 
 function writeDraft(uid: string, draft: LocalQuizDraft): void {
   try {
-    window.localStorage.setItem(getDraftKey(uid), JSON.stringify(draft));
+    window.localStorage.setItem(getDraftKey(uid, draft.subjectId), JSON.stringify(draft));
   } catch {
     // ignore storage quota errors
   }
 }
 
-function clearDraft(uid: string): void {
+function clearDraft(uid: string, subjectId: SubjectId): void {
   try {
-    window.localStorage.removeItem(getDraftKey(uid));
+    window.localStorage.removeItem(getDraftKey(uid, subjectId));
   } catch {
     // ignore
   }
 }
 
-function parseSubmissionDoc(id: string, data: Record<string, unknown>): QuizSubmission {
-  const rawCreatedAt = data.createdAt;
-  let createdAtMs = Date.now();
-  if (rawCreatedAt instanceof Timestamp) {
-    createdAtMs = rawCreatedAt.toMillis();
-  } else if (typeof rawCreatedAt === 'number') {
-    createdAtMs = rawCreatedAt;
-  }
+function parseTimestampMs(raw: unknown): number {
+  if (raw instanceof Timestamp) return raw.toMillis();
+  if (typeof raw === 'number') return raw;
+  return Date.now();
+}
 
+function parseSubmissionDoc(id: string, data: Record<string, unknown>): QuizSubmission {
+  const subjectId: SubjectId = data.subjectId === 'inf201' ? 'inf201' : 'cntt40';
   return {
     id,
     userId: String(data.userId ?? ''),
+    subjectId,
+    attemptNumber: Number(data.attemptNumber) >= 1 ? Number(data.attemptNumber) : 0,
     email: String(data.email ?? ''),
     fullName: String(data.fullName ?? ''),
     studentCode: String(data.studentCode ?? ''),
     answers: Array.isArray(data.answers)
       ? normalizeAnswersList(data.answers.map((v) => Number(v)))
-      : new Array<number>(questionsData.length).fill(-1),
-    totalQuestions: Number(data.totalQuestions ?? questionsData.length),
+      : new Array<number>(50).fill(-1),
+    totalQuestions: Number(data.totalQuestions ?? 50),
     correctCount: Number(data.correctCount ?? 0),
     wrongCount: Number(data.wrongCount ?? 0),
     unansweredCount: Number(data.unansweredCount ?? 0),
@@ -109,8 +132,24 @@ function parseSubmissionDoc(id: string, data: Record<string, unknown>): QuizSubm
     accuracyPercent: Number(data.accuracyPercent ?? 0),
     durationSeconds: Number(data.durationSeconds ?? 0),
     autoSubmitted: Boolean(data.autoSubmitted),
-    createdAtMs,
+    createdAtMs: parseTimestampMs(data.createdAt),
   };
+}
+
+// Fill in sequential attempt numbers for legacy docs that didn't store attemptNumber
+function hydrateAttemptNumbers(list: QuizSubmission[]): QuizSubmission[] {
+  const sortedAsc = [...list].sort((a, b) => a.createdAtMs - b.createdAtMs);
+  const counter = new Map<string, number>();
+  const numbered = sortedAsc.map((sub) => {
+    const key = `${sub.userId}_${sub.subjectId}`;
+    const next = (counter.get(key) ?? 0) + 1;
+    counter.set(key, next);
+    return {
+      ...sub,
+      attemptNumber: sub.attemptNumber >= 1 ? sub.attemptNumber : next,
+    };
+  });
+  return numbered.sort((a, b) => b.createdAtMs - a.createdAtMs);
 }
 
 function makeDocId(prefix: string): string {
@@ -132,19 +171,31 @@ function QuizApp() {
   const signInGuardRef = useRef(false);
 
   const [view, setView] = useState<AppView>('home');
+  const [selectedSubjectId, setSelectedSubjectId] = useState<SubjectId>('cntt40');
+  const [activeSubjectId, setActiveSubjectId] = useState<SubjectId>('cntt40');
+  const [activeAttemptNumber, setActiveAttemptNumber] = useState<number>(1);
   const [activeStudent, setActiveStudent] = useState({ fullName: '', studentCode: '' });
-  const [answers, setAnswers] = useState<number[]>(() =>
-    new Array<number>(questionsData.length).fill(-1)
-  );
+  const [answers, setAnswers] = useState<number[]>(() => new Array<number>(50).fill(-1));
   const [quizStartedAtMs, setQuizStartedAtMs] = useState<number | null>(null);
   const [quizEndsAtMs, setQuizEndsAtMs] = useState<number | null>(null);
   const [remainingSeconds, setRemainingSeconds] = useState<number>(QUIZ_DURATION_SECONDS);
   const [submitting, setSubmitting] = useState(false);
 
-  const [savedDraft, setSavedDraft] = useState<LocalQuizDraft | null>(null);
+  const [drafts, setDrafts] = useState<Record<SubjectId, LocalQuizDraft | null>>({
+    cntt40: null,
+    inf201: null,
+  });
   const [resultSubmission, setResultSubmission] = useState<QuizSubmission | null>(null);
   const [resultBackView, setResultBackView] = useState<AppView>('home');
   const [saveWarning, setSaveWarning] = useState<string | null>(null);
+
+  const [subjectSettings, setSubjectSettings] =
+    useState<Record<SubjectId, SubjectSetting>>(DEFAULT_SETTINGS);
+  const [myOverrides, setMyOverrides] = useState<Record<SubjectId, AttemptOverride | null>>({
+    cntt40: null,
+    inf201: null,
+  });
+  const [allOverrides, setAllOverrides] = useState<AttemptOverride[]>([]);
 
   const [historyList, setHistoryList] = useState<QuizSubmission[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -158,21 +209,159 @@ function QuizApp() {
   const isAdmin = isAdminUser(user?.email, user?.emailVerified);
   const isQuizActive = quizEndsAtMs !== null && quizStartedAtMs !== null;
 
-  // Startup connectivity probe
   useEffect(() => {
     void testConnection();
   }, []);
 
-  // Auth listener & profile hydration
+  const loadSubjectSettings = useCallback(async () => {
+    if (!auth.currentUser) return;
+    try {
+      const [cnttSnap, infSnap] = await Promise.all([
+        getDoc(doc(db, 'subjectSettings', 'cntt40')),
+        getDoc(doc(db, 'subjectSettings', 'inf201')),
+      ]);
+      const next: Record<SubjectId, SubjectSetting> = {
+        cntt40: { ...DEFAULT_SETTINGS.cntt40 },
+        inf201: { ...DEFAULT_SETTINGS.inf201 },
+      };
+      for (const snap of [cnttSnap, infSnap]) {
+        if (!snap.exists()) continue;
+        const data = snap.data();
+        const sid: SubjectId | null =
+          snap.id === 'inf201' ? 'inf201' : snap.id === 'cntt40' ? 'cntt40' : null;
+        if (sid) {
+          next[sid] = {
+            subjectId: sid,
+            defaultMaxAttempts: Math.min(
+              FIELD_LIMITS.maxDefaultAttempts,
+              Math.max(
+                FIELD_LIMITS.minDefaultAttempts,
+                Number(data.defaultMaxAttempts) || DEFAULT_MAX_ATTEMPTS
+              )
+            ),
+            allowUnlimited: Boolean(data.allowUnlimited),
+            updatedBy: typeof data.updatedBy === 'string' ? data.updatedBy : undefined,
+            updatedAtMs: data.updatedAt ? parseTimestampMs(data.updatedAt) : undefined,
+          };
+        }
+      }
+      setSubjectSettings(next);
+    } catch (err) {
+      console.warn('Unable to load subjectSettings:', err);
+    }
+  }, []);
+
+  const loadMyOverrides = useCallback(async (uid: string) => {
+    try {
+      const snap = await getDocs(
+        query(collection(db, 'attemptOverrides'), where('userId', '==', uid), limit(10))
+      );
+      const next: Record<SubjectId, AttemptOverride | null> = {
+        cntt40: null,
+        inf201: null,
+      };
+      snap.docs.forEach((d) => {
+        const data = d.data();
+        const sid: SubjectId = data.subjectId === 'inf201' ? 'inf201' : 'cntt40';
+        next[sid] = {
+          id: d.id,
+          userId: String(data.userId ?? uid),
+          subjectId: sid,
+          email: typeof data.email === 'string' ? data.email : undefined,
+          fullName: typeof data.fullName === 'string' ? data.fullName : undefined,
+          studentCode: typeof data.studentCode === 'string' ? data.studentCode : undefined,
+          extraAttempts: Math.max(0, Number(data.extraAttempts) || 0),
+          unlockedUnlimited: Boolean(data.unlockedUnlimited),
+          updatedBy: typeof data.updatedBy === 'string' ? data.updatedBy : undefined,
+          updatedAtMs: data.updatedAt ? parseTimestampMs(data.updatedAt) : undefined,
+        };
+      });
+      setMyOverrides(next);
+    } catch (err) {
+      console.warn('Unable to load attemptOverrides:', err);
+    }
+  }, []);
+
+  const loadHistory = useCallback(
+    async (explicitUid?: string) => {
+      const uid = explicitUid ?? user?.uid;
+      if (!uid) return;
+      setHistoryLoading(true);
+      setHistoryError(null);
+      const path = 'submissions';
+      try {
+        const q = query(collection(db, path), where('userId', '==', uid), limit(100));
+        const snap = await getDocs(q);
+        const rows = hydrateAttemptNumbers(
+          snap.docs.map((d) => parseSubmissionDoc(d.id, d.data() as Record<string, unknown>))
+        );
+        setHistoryList(rows);
+      } catch (err) {
+        setHistoryError('Không thể tải lịch sử bài làm. Vui lòng thử lại sau.');
+        handleFirestoreError(err, OperationType.LIST, path);
+      } finally {
+        setHistoryLoading(false);
+      }
+    },
+    [user?.uid]
+  );
+
+  const loadAdminData = useCallback(async () => {
+    if (!user || !isAdmin) return;
+    setAdminLoading(true);
+    setAdminError(null);
+    const path = 'submissions';
+    try {
+      const [subSnap, ovSnap] = await Promise.all([
+        getDocs(query(collection(db, path), limit(500))),
+        getDocs(query(collection(db, 'attemptOverrides'), limit(500))),
+        loadSubjectSettings(),
+      ]);
+
+      const rows = hydrateAttemptNumbers(
+        subSnap.docs.map((d) => parseSubmissionDoc(d.id, d.data() as Record<string, unknown>))
+      );
+      setAdminList(rows);
+
+      const ovRows: AttemptOverride[] = ovSnap.docs.map((d) => {
+        const data = d.data();
+        const sid: SubjectId = data.subjectId === 'inf201' ? 'inf201' : 'cntt40';
+        return {
+          id: d.id,
+          userId: String(data.userId ?? ''),
+          subjectId: sid,
+          email: typeof data.email === 'string' ? data.email : undefined,
+          fullName: typeof data.fullName === 'string' ? data.fullName : undefined,
+          studentCode: typeof data.studentCode === 'string' ? data.studentCode : undefined,
+          extraAttempts: Math.max(0, Number(data.extraAttempts) || 0),
+          unlockedUnlimited: Boolean(data.unlockedUnlimited),
+          updatedBy: typeof data.updatedBy === 'string' ? data.updatedBy : undefined,
+          updatedAtMs: data.updatedAt ? parseTimestampMs(data.updatedAt) : undefined,
+        };
+      });
+      setAllOverrides(ovRows);
+    } catch (err) {
+      setAdminError('Không thể tải dữ liệu quản trị. Vui lòng kiểm tra quyền quản trị.');
+      handleFirestoreError(err, OperationType.LIST, path);
+    } finally {
+      setAdminLoading(false);
+    }
+  }, [isAdmin, loadSubjectSettings, user]);
+
+  // Auth listener & profile + quota hydration
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
       setAuthError(null);
+      setProfileError(null);
       if (!nextUser) {
         setProfile(null);
-        setSavedDraft(null);
+        setDrafts({ cntt40: null, inf201: null });
         setHistoryList([]);
         setAdminList([]);
+        setAllOverrides([]);
+        setMyOverrides({ cntt40: null, inf201: null });
+        setSubjectSettings(DEFAULT_SETTINGS);
         setQuizEndsAtMs(null);
         setQuizStartedAtMs(null);
         setResultSubmission(null);
@@ -181,12 +370,13 @@ function QuizApp() {
         return;
       }
 
-      const draft = readDraft(nextUser.uid);
-      setSavedDraft(draft);
+      setDrafts({
+        cntt40: readDraft(nextUser.uid, 'cntt40'),
+        inf201: readDraft(nextUser.uid, 'inf201'),
+      });
 
-      const userPath = 'users';
       try {
-        const snap = await getDoc(doc(db, userPath, nextUser.uid));
+        const snap = await getDoc(doc(db, 'users', nextUser.uid));
         if (snap.exists()) {
           const data = snap.data();
           setProfile({
@@ -202,56 +392,31 @@ function QuizApp() {
       } catch (err) {
         console.warn('Unable to fetch user profile yet:', err);
         setProfile(null);
-      } finally {
-        setAuthReady(true);
       }
+
+      await Promise.all([
+        loadSubjectSettings(),
+        loadMyOverrides(nextUser.uid),
+        loadHistory(nextUser.uid),
+      ]);
+      setAuthReady(true);
     });
     return unsubscribe;
-  }, []);
+  }, [loadHistory, loadMyOverrides, loadSubjectSettings]);
 
-  const loadHistory = useCallback(async () => {
-    if (!user) return;
-    setHistoryLoading(true);
-    setHistoryError(null);
-    const path = 'submissions';
-    try {
-      const q = query(
-        collection(db, path),
-        where('userId', '==', user.uid),
-        limit(50)
-      );
-      const snap = await getDocs(q);
-      const rows = snap.docs
-        .map((d) => parseSubmissionDoc(d.id, d.data() as Record<string, unknown>))
-        .sort((a, b) => b.createdAtMs - a.createdAtMs);
-      setHistoryList(rows);
-    } catch (err) {
-      setHistoryError('Không thể tải lịch sử bài làm. Vui lòng thử lại sau.');
-      handleFirestoreError(err, OperationType.LIST, path);
-    } finally {
-      setHistoryLoading(false);
-    }
-  }, [user]);
+  const quotasBySubject: Record<SubjectId, StudentAttemptQuota> = useMemo(() => {
+    const usedCntt40 = historyList.filter((s) => s.subjectId === 'cntt40').length;
+    const usedInf201 = historyList.filter((s) => s.subjectId === 'inf201').length;
+    return {
+      cntt40: computeAttemptQuota(usedCntt40, subjectSettings.cntt40, myOverrides.cntt40),
+      inf201: computeAttemptQuota(usedInf201, subjectSettings.inf201, myOverrides.inf201),
+    };
+  }, [historyList, myOverrides, subjectSettings]);
 
-  const loadAdminSubmissions = useCallback(async () => {
-    if (!user || !isAdmin) return;
-    setAdminLoading(true);
-    setAdminError(null);
-    const path = 'submissions';
-    try {
-      const q = query(collection(db, path), limit(300));
-      const snap = await getDocs(q);
-      const rows = snap.docs
-        .map((d) => parseSubmissionDoc(d.id, d.data() as Record<string, unknown>))
-        .sort((a, b) => b.createdAtMs - a.createdAtMs);
-      setAdminList(rows);
-    } catch (err) {
-      setAdminError('Không thể tải danh sách kết quả sinh viên. Vui lòng kiểm tra quyền quản trị.');
-      handleFirestoreError(err, OperationType.LIST, path);
-    } finally {
-      setAdminLoading(false);
-    }
-  }, [user, isAdmin]);
+  const draftCountBySubject: Record<SubjectId, number> = {
+    cntt40: drafts.cntt40 ? drafts.cntt40.answers.filter((a) => a >= 0 && a <= 3).length : -1,
+    inf201: drafts.inf201 ? drafts.inf201.answers.filter((a) => a >= 0 && a <= 3).length : -1,
+  };
 
   const handleSignIn = async () => {
     if (signInGuardRef.current) return;
@@ -274,8 +439,23 @@ function QuizApp() {
     await signOut(auth);
   };
 
-  const handleStartQuiz = async (fullName: string, studentCode: string, resumeDraft: boolean) => {
+  const handleStartQuiz = async (
+    fullName: string,
+    studentCode: string,
+    subjectId: SubjectId,
+    resumeDraft: boolean
+  ) => {
     if (!user || !user.email) return;
+    const quota = quotasBySubject[subjectId];
+    const subjectDraft = drafts[subjectId];
+
+    if (!resumeDraft && !quota.canStart) {
+      setProfileError(
+        `Bạn đã dùng hết ${quota.used}/${quota.effectiveMax} lượt làm môn ${getSubjectMeta(subjectId).shortName}.`
+      );
+      return;
+    }
+
     setSavingProfile(true);
     setProfileError(null);
     setSaveWarning(null);
@@ -330,29 +510,35 @@ function QuizApp() {
     }
 
     autoSubmitGuardRef.current = false;
+    setActiveSubjectId(subjectId);
     setActiveStudent({ fullName, studentCode });
 
-    if (resumeDraft && savedDraft) {
-      setAnswers(savedDraft.answers);
-      setQuizStartedAtMs(savedDraft.startedAtMs);
-      setQuizEndsAtMs(savedDraft.endsAtMs);
-      setRemainingSeconds(Math.max(0, Math.floor((savedDraft.endsAtMs - Date.now()) / 1000)));
+    if (resumeDraft && subjectDraft) {
+      setActiveAttemptNumber(subjectDraft.attemptNumber);
+      setAnswers(subjectDraft.answers);
+      setQuizStartedAtMs(subjectDraft.startedAtMs);
+      setQuizEndsAtMs(subjectDraft.endsAtMs);
+      setRemainingSeconds(Math.max(0, Math.floor((subjectDraft.endsAtMs - Date.now()) / 1000)));
     } else {
       const now = Date.now();
       const endsAt = now + QUIZ_DURATION_SECONDS * 1000;
-      const freshAnswers = new Array<number>(questionsData.length).fill(-1);
+      const freshAnswers = new Array<number>(50).fill(-1);
+      const nextAttemptNo = quota.used + 1;
+      setActiveAttemptNumber(nextAttemptNo);
       setAnswers(freshAnswers);
       setQuizStartedAtMs(now);
       setQuizEndsAtMs(endsAt);
       setRemainingSeconds(QUIZ_DURATION_SECONDS);
       const nextDraft: LocalQuizDraft = {
+        subjectId,
+        attemptNumber: nextAttemptNo,
         answers: freshAnswers,
         startedAtMs: now,
         endsAtMs: endsAt,
         fullName,
         studentCode,
       };
-      setSavedDraft(nextDraft);
+      setDrafts((prev) => ({ ...prev, [subjectId]: nextDraft }));
       writeDraft(user.uid, nextDraft);
     }
 
@@ -367,13 +553,15 @@ function QuizApp() {
       next[questionIndex] = optionIndex;
       if (user && quizStartedAtMs && quizEndsAtMs) {
         const draft: LocalQuizDraft = {
+          subjectId: activeSubjectId,
+          attemptNumber: activeAttemptNumber,
           answers: next,
           startedAtMs: quizStartedAtMs,
           endsAtMs: quizEndsAtMs,
           fullName: activeStudent.fullName,
           studentCode: activeStudent.studentCode,
         };
-        setSavedDraft(draft);
+        setDrafts((d) => ({ ...d, [activeSubjectId]: draft }));
         writeDraft(user.uid, draft);
       }
       return next;
@@ -386,14 +574,19 @@ function QuizApp() {
       setSubmitting(true);
       setSaveWarning(null);
 
-      const graded = gradeQuiz(answers);
+      const graded = gradeQuiz(answers, activeSubjectId);
       const now = Date.now();
       const elapsedSeconds = quizStartedAtMs
         ? Math.min(QUIZ_DURATION_SECONDS, Math.max(0, Math.round((now - quizStartedAtMs) / 1000)))
         : 0;
 
       const submissionId = makeDocId('sub');
-      const finalFullName = (activeStudent.fullName || profile?.fullName || user.displayName || 'Sinh viên')
+      const finalFullName = (
+        activeStudent.fullName ||
+        profile?.fullName ||
+        user.displayName ||
+        'Sinh viên'
+      )
         .trim()
         .slice(0, FIELD_LIMITS.fullNameMax);
       const finalCode = (activeStudent.studentCode || profile?.studentCode || 'UNKNOWN')
@@ -405,6 +598,8 @@ function QuizApp() {
       const localResult: QuizSubmission = {
         id: submissionId,
         userId: user.uid,
+        subjectId: activeSubjectId,
+        attemptNumber: activeAttemptNumber,
         email: safeEmail,
         fullName: finalFullName,
         studentCode: finalCode,
@@ -424,6 +619,8 @@ function QuizApp() {
       try {
         await setDoc(doc(db, path, submissionId), {
           userId: user.uid,
+          subjectId: activeSubjectId,
+          attemptNumber: activeAttemptNumber,
           email: safeEmail,
           fullName: finalFullName,
           studentCode: finalCode,
@@ -438,14 +635,15 @@ function QuizApp() {
           autoSubmitted,
           createdAt: serverTimestamp(),
         });
+        setHistoryList((prev) => [localResult, ...prev]);
       } catch (err) {
         setSaveWarning(
           'Không thể lưu kết quả lên cơ sở dữ liệu đám mây do lỗi quyền truy cập hoặc kết nối. Điểm của bạn vẫn được hiển thị để xem lại.'
         );
         console.error('Failed to persist submission:', err);
       } finally {
-        clearDraft(user.uid);
-        setSavedDraft(null);
+        clearDraft(user.uid, activeSubjectId);
+        setDrafts((prev) => ({ ...prev, [activeSubjectId]: null }));
         setQuizEndsAtMs(null);
         setQuizStartedAtMs(null);
         setResultSubmission(localResult);
@@ -455,10 +653,18 @@ function QuizApp() {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     },
-    [activeStudent, answers, profile, quizStartedAtMs, submitting, user]
+    [
+      activeAttemptNumber,
+      activeStudent,
+      activeSubjectId,
+      answers,
+      profile,
+      quizStartedAtMs,
+      submitting,
+      user,
+    ]
   );
 
-  // Countdown timer ticker
   useEffect(() => {
     if (view !== 'quiz' || !quizEndsAtMs) return;
     const tick = () => {
@@ -478,10 +684,12 @@ function QuizApp() {
     if (nextView === 'admin' && !isAdmin) return;
     setView(nextView);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    if (nextView === 'history' && user) {
-      void loadHistory();
+    if (nextView === 'home' && user) {
+      void Promise.all([loadSubjectSettings(), loadMyOverrides(user.uid), loadHistory(user.uid)]);
+    } else if (nextView === 'history' && user) {
+      void Promise.all([loadSubjectSettings(), loadMyOverrides(user.uid), loadHistory(user.uid)]);
     } else if (nextView === 'admin' && isAdmin) {
-      void loadAdminSubmissions();
+      void loadAdminData();
     }
   };
 
@@ -491,14 +699,125 @@ function QuizApp() {
     try {
       await deleteDoc(doc(db, path, submissionId));
       setAdminList((prev) => prev.filter((item) => item.id !== submissionId));
+      setHistoryList((prev) => prev.filter((item) => item.id !== submissionId));
     } catch (err) {
       handleFirestoreError(err, OperationType.DELETE, `${path}/${submissionId}`);
     }
   };
 
-  const draftAnsweredCount = savedDraft
-    ? savedDraft.answers.filter((a) => a >= 0 && a <= 3).length
-    : 0;
+  const handleSaveSubjectSetting = async (
+    subjectId: SubjectId,
+    defaultMaxAttempts: number,
+    allowUnlimited: boolean
+  ) => {
+    if (!isAdmin || !user?.email) return;
+    const path = 'subjectSettings';
+    const clamped = Math.min(
+      FIELD_LIMITS.maxDefaultAttempts,
+      Math.max(FIELD_LIMITS.minDefaultAttempts, Math.round(defaultMaxAttempts))
+    );
+    try {
+      const ref = doc(db, path, subjectId);
+      const snap = await getDoc(ref);
+      const payload = {
+        subjectId,
+        defaultMaxAttempts: clamped,
+        allowUnlimited,
+        updatedBy: user.email.slice(0, FIELD_LIMITS.emailMax),
+        updatedAt: serverTimestamp(),
+      };
+      if (snap.exists()) {
+        await updateDoc(ref, {
+          defaultMaxAttempts: clamped,
+          allowUnlimited,
+          updatedBy: payload.updatedBy,
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        await setDoc(ref, payload);
+      }
+      setSubjectSettings((prev) => ({
+        ...prev,
+        [subjectId]: {
+          subjectId,
+          defaultMaxAttempts: clamped,
+          allowUnlimited,
+          updatedBy: payload.updatedBy,
+          updatedAtMs: Date.now(),
+        },
+      }));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, `${path}/${subjectId}`);
+    }
+  };
+
+  const handleUpdateAttemptOverride = async (
+    target: {
+      userId: string;
+      subjectId: SubjectId;
+      email: string;
+      fullName: string;
+      studentCode: string;
+    },
+    extraAttempts: number,
+    unlockedUnlimited: boolean
+  ) => {
+    if (!isAdmin || !user?.email) return;
+    const overrideId = `${target.userId}_${target.subjectId}`.slice(0, 128);
+    const path = 'attemptOverrides';
+    const clamped = Math.min(FIELD_LIMITS.maxExtraAttempts, Math.max(0, Math.round(extraAttempts)));
+    try {
+      const ref = doc(db, path, overrideId);
+      const snap = await getDoc(ref);
+      const updatedBy = user.email.slice(0, FIELD_LIMITS.emailMax);
+      const baseFields = {
+        email: target.email.slice(0, FIELD_LIMITS.emailMax),
+        fullName: target.fullName.slice(0, FIELD_LIMITS.fullNameMax),
+        studentCode: target.studentCode.slice(0, FIELD_LIMITS.studentCodeMax),
+        extraAttempts: clamped,
+        unlockedUnlimited,
+        updatedBy,
+        updatedAt: serverTimestamp(),
+      };
+      if (snap.exists()) {
+        await updateDoc(ref, baseFields);
+      } else {
+        await setDoc(ref, {
+          userId: target.userId,
+          subjectId: target.subjectId,
+          ...baseFields,
+        });
+      }
+
+      const nextOverride: AttemptOverride = {
+        id: overrideId,
+        userId: target.userId,
+        subjectId: target.subjectId,
+        email: baseFields.email,
+        fullName: baseFields.fullName,
+        studentCode: baseFields.studentCode,
+        extraAttempts: clamped,
+        unlockedUnlimited,
+        updatedBy,
+        updatedAtMs: Date.now(),
+      };
+
+      setAllOverrides((prev) => {
+        const exists = prev.some((o) => o.id === overrideId);
+        return exists
+          ? prev.map((o) => (o.id === overrideId ? nextOverride : o))
+          : [nextOverride, ...prev];
+      });
+      if (target.userId === user.uid) {
+        setMyOverrides((prev) => ({ ...prev, [target.subjectId]: nextOverride }));
+      }
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, `${path}/${overrideId}`);
+    }
+  };
+
+  const activeQuota = quotasBySubject[activeSubjectId];
+  const resultQuota = resultSubmission ? quotasBySubject[resultSubmission.subjectId] : null;
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F6F8FB]">
@@ -520,8 +839,10 @@ function QuizApp() {
             user={user}
             profile={profile}
             isAdmin={isAdmin}
-            hasDraft={Boolean(savedDraft)}
-            draftAnsweredCount={draftAnsweredCount}
+            selectedSubjectId={selectedSubjectId}
+            onSelectSubject={setSelectedSubjectId}
+            quotasBySubject={quotasBySubject}
+            draftCountBySubject={draftCountBySubject}
             authLoading={!authReady}
             signingIn={signingIn}
             authError={authError}
@@ -530,11 +851,15 @@ function QuizApp() {
             onSignIn={handleSignIn}
             onStartQuiz={handleStartQuiz}
             onOpenAdmin={() => handleNavigate('admin')}
+            onOpenHistory={() => handleNavigate('history')}
           />
         )}
 
         {view === 'quiz' && isQuizActive && (
           <QuizView
+            subjectId={activeSubjectId}
+            attemptNumber={activeAttemptNumber}
+            maxAttemptsLabel={activeQuota.isUnlimited ? '∞' : String(activeQuota.effectiveMax)}
             studentName={activeStudent.fullName}
             studentCode={activeStudent.studentCode}
             answers={answers}
@@ -549,6 +874,14 @@ function QuizApp() {
           <ResultView
             submission={resultSubmission}
             saveWarning={saveWarning}
+            canRetake={resultBackView !== 'admin' && Boolean(resultQuota?.canStart)}
+            remainingAttemptsLabel={
+              resultQuota
+                ? resultQuota.isUnlimited
+                  ? '∞'
+                  : `còn ${resultQuota.remaining} lượt`
+                : undefined
+            }
             backLabel={
               resultBackView === 'admin'
                 ? 'Quay lại trang quản trị'
@@ -561,9 +894,10 @@ function QuizApp() {
               handleNavigate(resultBackView);
             }}
             onRetake={
-              resultBackView !== 'admin'
+              resultBackView !== 'admin' && resultQuota?.canStart
                 ? () => {
                     setSaveWarning(null);
+                    setSelectedSubjectId(resultSubmission.subjectId);
                     setView('home');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }
@@ -575,9 +909,16 @@ function QuizApp() {
         {view === 'history' && user && (
           <HistoryView
             submissions={historyList}
+            quotasBySubject={quotasBySubject}
             loading={historyLoading}
             error={historyError}
-            onRefresh={() => void loadHistory()}
+            onRefresh={() =>
+              void Promise.all([
+                loadSubjectSettings(),
+                loadMyOverrides(user.uid),
+                loadHistory(user.uid),
+              ])
+            }
             onSelectSubmission={(sub) => {
               setSaveWarning(null);
               setResultSubmission(sub);
@@ -592,9 +933,11 @@ function QuizApp() {
         {view === 'admin' && isAdmin && (
           <AdminDashboardView
             submissions={adminList}
+            subjectSettings={subjectSettings}
+            attemptOverrides={allOverrides}
             loading={adminLoading}
             error={adminError}
-            onRefresh={() => void loadAdminSubmissions()}
+            onRefresh={() => void loadAdminData()}
             onViewSubmission={(sub) => {
               setSaveWarning(null);
               setResultSubmission(sub);
@@ -603,13 +946,15 @@ function QuizApp() {
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             onDeleteSubmission={handleDeleteSubmission}
+            onSaveSubjectSetting={handleSaveSubjectSetting}
+            onUpdateAttemptOverride={handleUpdateAttemptOverride}
           />
         )}
       </div>
 
       <footer className="no-print border-t border-slate-200 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-          <p>CNTT 4.0 · Hệ thống kiểm tra trắc nghiệm trực tuyến 50 câu</p>
+          <p>Hệ thống kiểm tra trắc nghiệm trực tuyến · CNTT 4.0 & Tin học 10 (INF201)</p>
           <p>Lưu trữ kết quả và phân quyền bảo mật qua Firebase</p>
         </div>
       </footer>

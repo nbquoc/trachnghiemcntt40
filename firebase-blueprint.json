@@ -52,7 +52,7 @@
     },
     "QuizSubmission": {
       "title": "QuizSubmission",
-      "description": "Immutable record of a student's completed 50-question CNTT 4.0 quiz attempt.",
+      "description": "Immutable record of a student's completed 50-question quiz attempt for a specific subject (CNTT 4.0 or INF201).",
       "type": "object",
       "properties": {
         "userId": {
@@ -61,6 +61,15 @@
           "minLength": 1,
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subjectId": {
+          "type": "string",
+          "description": "Subject identifier: cntt40 or inf201 (defaults to cntt40 for legacy docs).",
+          "enum": ["cntt40", "inf201"]
+        },
+        "attemptNumber": {
+          "type": "integer",
+          "description": "1-based attempt number for this student and subject."
         },
         "email": {
           "type": "string",
@@ -141,6 +150,90 @@
         "createdAt"
       ]
     },
+    "SubjectSetting": {
+      "title": "SubjectSetting",
+      "description": "Admin-managed attempt policy per subject (defaultMaxAttempts and allowUnlimited toggle).",
+      "type": "object",
+      "properties": {
+        "subjectId": {
+          "type": "string",
+          "enum": ["cntt40", "inf201"]
+        },
+        "defaultMaxAttempts": {
+          "type": "integer",
+          "description": "Default maximum attempts allowed per student for this subject (1-20)."
+        },
+        "allowUnlimited": {
+          "type": "boolean",
+          "description": "When true, all students can retake this subject without limit."
+        },
+        "updatedBy": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["subjectId", "defaultMaxAttempts", "allowUnlimited", "updatedBy", "updatedAt"]
+    },
+    "AttemptOverride": {
+      "title": "AttemptOverride",
+      "description": "Admin-managed per-student extra attempt grant for a specific subject (docId = {userId}_{subjectId}).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subjectId": {
+          "type": "string",
+          "enum": ["cntt40", "inf201"]
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120
+        },
+        "fullName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "studentCode": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "extraAttempts": {
+          "type": "integer",
+          "description": "Additional attempts granted beyond the subject default (0-20)."
+        },
+        "unlockedUnlimited": {
+          "type": "boolean",
+          "description": "When true, this specific student has unlimited attempts for this subject."
+        },
+        "updatedBy": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "subjectId",
+        "extraAttempts",
+        "unlockedUnlimited",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
     "AdminMarker": {
       "title": "AdminMarker",
       "description": "Optional trusted admin marker document keyed by Firebase Auth UID.",
@@ -168,7 +261,15 @@
     },
     "/submissions/{submissionId}": {
       "schema": { "$ref": "#/entities/QuizSubmission" },
-      "description": "Completed 50-question quiz attempts. Students can create their own and read only their own. Admin (quocnb3@fpt.edu.vn) can list, read, and delete all submissions."
+      "description": "Completed 50-question quiz attempts across CNTT 4.0 and INF201. Students can create and read only their own. Admin can list, read, and delete all."
+    },
+    "/subjectSettings/{subjectId}": {
+      "schema": { "$ref": "#/entities/SubjectSetting" },
+      "description": "Per-subject attempt limits managed by admin and readable by verified users."
+    },
+    "/attemptOverrides/{overrideId}": {
+      "schema": { "$ref": "#/entities/AttemptOverride" },
+      "description": "Per-student extra attempt grants managed by admin; readable by owner or admin."
     },
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminMarker" },

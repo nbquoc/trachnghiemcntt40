@@ -2,9 +2,14 @@ import { useMemo, useState } from 'react';
 import {
   Download,
   Eye,
+  Minus,
+  Plus,
   RefreshCw,
+  RotateCcw,
+  Save,
   Search,
   Trash2,
+  Unlock,
   Users,
 } from 'lucide-react';
 import {
@@ -17,73 +22,160 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { lessonsMeta, questionsData } from '../data/questions';
+import { DEFAULT_MAX_ATTEMPTS, getSubjectMeta, SUBJECTS } from '../data/questions';
 import { ADMIN_EMAIL } from '../lib/firebase';
 import {
+  computeAttemptQuota,
   exportSubmissionsToCsv,
+  FIELD_LIMITS,
   formatDateTimeVietnamese,
   formatScore,
   formatTimer,
 } from '../lib/validation';
-import { QuizSubmission } from '../types/quiz';
+import {
+  AttemptOverride,
+  QuizSubmission,
+  SubjectId,
+  SubjectSetting,
+} from '../types/quiz';
 
+type AdminTab = 'stats' | 'attempts';
 type StatusFilter = 'all' | 'pass' | 'fail';
 type SortOption = 'newest' | 'scoreDesc' | 'scoreAsc' | 'fastest';
 
 interface AdminDashboardViewProps {
   submissions: QuizSubmission[];
+  subjectSettings: Record<SubjectId, SubjectSetting>;
+  attemptOverrides: AttemptOverride[];
   loading: boolean;
   error: string | null;
   onRefresh: () => void;
   onViewSubmission: (submission: QuizSubmission) => void;
   onDeleteSubmission: (submissionId: string) => Promise<void>;
+  onSaveSubjectSetting: (
+    subjectId: SubjectId,
+    defaultMaxAttempts: number,
+    allowUnlimited: boolean
+  ) => Promise<void>;
+  onUpdateAttemptOverride: (
+    target: {
+      userId: string;
+      subjectId: SubjectId;
+      email: string;
+      fullName: string;
+      studentCode: string;
+    },
+    extraAttempts: number,
+    unlockedUnlimited: boolean
+  ) => Promise<void>;
 }
 
 export function AdminDashboardView({
   submissions,
+  subjectSettings,
+  attemptOverrides,
   loading,
   error,
   onRefresh,
   onViewSubmission,
   onDeleteSubmission,
+  onSaveSubjectSetting,
+  onUpdateAttemptOverride,
 }: AdminDashboardViewProps) {
+  const [activeTab, setActiveTab] = useState<AdminTab>('stats');
+  const [subjectFilter, setSubjectFilter] = useState<'all' | SubjectId>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [sortBy, setSortBy] = useState<SortOption>('newest');
   const [confirmDelete, setConfirmDelete] = useState<QuizSubmission | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const stats = useMemo(() => {
-    const count = submissions.length;
-    if (count === 0) {
-      return {
-        total: 0,
-        uniqueStudents: 0,
-        avgScore: 0,
-        avgAccuracy: 0,
-        passRate: 0,
-        scoreBands: [
-          { range: '0 - 3.9', count: 0, fill: '#B91C1C' },
-          { range: '4.0 - 4.9', count: 0, fill: '#D97706' },
-          { range: '5.0 - 6.9', count: 0, fill: '#0284C7' },
-          { range: '7.0 - 8.4', count: 0, fill: '#0F4C81' },
-          { range: '8.5 - 10', count: 0, fill: '#047857' },
-        ],
-        lessonAverages: lessonsMeta.map((l) => ({
-          lesson: l.code,
-          title: l.shortTitle,
-          accuracy: 0,
-        })),
-      };
-    }
+  // Local draft controls for per-subject default limits
+  const [draftSettings, setDraftSettings] = useState<
+    Record<SubjectId, { defaultMaxAttempts: number; allowUnlimited: boolean }>
+  >({
+    cntt40: {
+      defaultMaxAttempts: subjectSettings.cntt40?.defaultMaxAttempts ?? DEFAULT_MAX_ATTEMPTS,
+      allowUnlimited: Boolean(subjectSettings.cntt40?.allowUnlimited),
+    },
+    inf201: {
+      defaultMaxAttempts: subjectSettings.inf201?.defaultMaxAttempts ?? DEFAULT_MAX_ATTEMPTS,
+      allowUnlimited: Boolean(subjectSettings.inf201?.allowUnlimited),
+    },
+  });
+  const [syncedSettingsKey, setSyncedSettingsKey] = useState('');
+  const nextSettingsKey = `${subjectSettings.cntt40?.defaultMaxAttempts}-${subjectSettings.cntt40?.allowUnlimited}-${subjectSettings.inf201?.defaultMaxAttempts}-${subjectSettings.inf201?.allowUnlimited}`;
+  if (nextSettingsKey !== syncedSettingsKey) {
+    setSyncedSettingsKey(nextSettingsKey);
+    setDraftSettings({
+      cntt40: {
+        defaultMaxAttempts: subjectSettings.cntt40?.defaultMaxAttempts ?? DEFAULT_MAX_ATTEMPTS,
+        allowUnlimited: Boolean(subjectSettings.cntt40?.allowUnlimited),
+      },
+      inf201: {
+        defaultMaxAttempts: subjectSettings.inf201?.defaultMaxAttempts ?? DEFAULT_MAX_ATTEMPTS,
+        allowUnlimited: Boolean(subjectSettings.inf201?.allowUnlimited),
+      },
+    });
+  }
 
-    const uniqueEmails = new Set(submissions.map((s) => s.email.toLowerCase()));
-    const sumScore = submissions.reduce((acc, s) => acc + s.score10, 0);
-    const sumAcc = submissions.reduce((acc, s) => acc + s.accuracyPercent, 0);
-    const passCount = submissions.filter((s) => s.score10 >= 5).length;
+  const [savingSubject, setSavingSubject] = useState<SubjectId | null>(null);
+  const [busyOverrideKey, setBusyOverrideKey] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+
+  const overrideMap = useMemo(() => {
+    const map = new Map<string, AttemptOverride>();
+    attemptOverrides.forEach((o) => map.set(`${o.userId}_${o.subjectId}`, o));
+    return map;
+  }, [attemptOverrides]);
+
+  // Per-subject overview metrics
+  const perSubjectOverview = useMemo(() => {
+    return SUBJECTS.map((subj) => {
+      const list = submissions.filter((s) => s.subjectId === subj.id);
+      const count = list.length;
+      const uniqueEmails = new Set(list.map((s) => s.email.toLowerCase())).size;
+      const avgScore =
+        count > 0
+          ? Math.round((list.reduce((acc, s) => acc + s.score10, 0) / count) * 100) / 100
+          : 0;
+      const avgAccuracy =
+        count > 0
+          ? Math.round((list.reduce((acc, s) => acc + s.accuracyPercent, 0) / count) * 10) / 10
+          : 0;
+      const passRate =
+        count > 0
+          ? Math.round((list.filter((s) => s.score10 >= 5).length / count) * 1000) / 10
+          : 0;
+      return {
+        subject: subj,
+        total: count,
+        uniqueStudents: uniqueEmails,
+        avgScore,
+        avgAccuracy,
+        passRate,
+      };
+    });
+  }, [submissions]);
+
+  const subjectScopedSubmissions = useMemo(
+    () =>
+      subjectFilter === 'all'
+        ? submissions
+        : submissions.filter((s) => s.subjectId === subjectFilter),
+    [subjectFilter, submissions]
+  );
+
+  const stats = useMemo(() => {
+    const list = subjectScopedSubmissions;
+    const count = list.length;
+    const uniqueEmails = new Set(list.map((s) => s.email.toLowerCase()));
+    const sumScore = list.reduce((acc, s) => acc + s.score10, 0);
+    const sumAcc = list.reduce((acc, s) => acc + s.accuracyPercent, 0);
+    const passCount = list.filter((s) => s.score10 >= 5).length;
 
     const bands = [0, 0, 0, 0, 0];
-    submissions.forEach((s) => {
+    list.forEach((s) => {
       if (s.score10 < 4) bands[0] += 1;
       else if (s.score10 < 5) bands[1] += 1;
       else if (s.score10 < 7) bands[2] += 1;
@@ -91,32 +183,39 @@ export function AdminDashboardView({
       else bands[4] += 1;
     });
 
-    const lessonAverages = lessonsMeta.map((lesson) => {
-      const qIndexes = questionsData
-        .filter((q) => q.lesson === lesson.code)
-        .map((q) => ({ idx: q.id - 1, ans: q.answer }));
-      let correctTotal = 0;
-      const possibleTotal = qIndexes.length * count;
-      submissions.forEach((sub) => {
-        qIndexes.forEach((qi) => {
-          if (sub.answers[qi.idx] === qi.ans) correctTotal += 1;
-        });
-      });
-      const accuracy =
-        possibleTotal > 0 ? Math.round((correctTotal / possibleTotal) * 1000) / 10 : 0;
-      return {
-        lesson: lesson.code,
-        title: lesson.shortTitle,
-        accuracy,
-      };
-    });
+    const activeSubject = subjectFilter === 'all' ? null : getSubjectMeta(subjectFilter);
+    const topicAverages = activeSubject
+      ? activeSubject.groups.map((group) => {
+          const qIndexes = activeSubject.questions
+            .filter((q) => q.groupCode === group.code)
+            .map((q) => ({ idx: q.id - 1, ans: q.answer }));
+          let correctTotal = 0;
+          const possibleTotal = qIndexes.length * count;
+          list.forEach((sub) => {
+            qIndexes.forEach((qi) => {
+              if (sub.answers[qi.idx] === qi.ans) correctTotal += 1;
+            });
+          });
+          const accuracy =
+            possibleTotal > 0 ? Math.round((correctTotal / possibleTotal) * 1000) / 10 : 0;
+          return {
+            label: group.code,
+            title: group.shortTitle,
+            accuracy,
+          };
+        })
+      : perSubjectOverview.map((p) => ({
+          label: p.subject.code,
+          title: p.subject.shortName,
+          accuracy: p.avgAccuracy,
+        }));
 
     return {
       total: count,
       uniqueStudents: uniqueEmails.size,
-      avgScore: Math.round((sumScore / count) * 100) / 100,
-      avgAccuracy: Math.round((sumAcc / count) * 10) / 10,
-      passRate: Math.round((passCount / count) * 1000) / 10,
+      avgScore: count > 0 ? Math.round((sumScore / count) * 100) / 100 : 0,
+      avgAccuracy: count > 0 ? Math.round((sumAcc / count) * 10) / 10 : 0,
+      passRate: count > 0 ? Math.round((passCount / count) * 1000) / 10 : 0,
       scoreBands: [
         { range: '0 - 3.9', count: bands[0], fill: '#B91C1C' },
         { range: '4.0 - 4.9', count: bands[1], fill: '#D97706' },
@@ -124,13 +223,13 @@ export function AdminDashboardView({
         { range: '7.0 - 8.4', count: bands[3], fill: '#0F4C81' },
         { range: '8.5 - 10', count: bands[4], fill: '#047857' },
       ],
-      lessonAverages,
+      topicAverages,
     };
-  }, [submissions]);
+  }, [perSubjectOverview, subjectFilter, subjectScopedSubmissions]);
 
   const filteredSubmissions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const list = submissions.filter((s) => {
+    const list = subjectScopedSubmissions.filter((s) => {
       if (statusFilter === 'pass' && s.score10 < 5) return false;
       if (statusFilter === 'fail' && s.score10 >= 5) return false;
       if (!q) return true;
@@ -147,7 +246,82 @@ export function AdminDashboardView({
       if (sortBy === 'fastest') return a.durationSeconds - b.durationSeconds;
       return b.createdAtMs - a.createdAtMs;
     });
-  }, [submissions, searchQuery, statusFilter, sortBy]);
+  }, [subjectScopedSubmissions, searchQuery, statusFilter, sortBy]);
+
+  // Student summary rows grouped by (userId, subjectId) for Attempt Management tab
+  const studentQuotaRows = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        key: string;
+        userId: string;
+        subjectId: SubjectId;
+        fullName: string;
+        studentCode: string;
+        email: string;
+        used: number;
+        bestScore: number;
+        lastSubmittedMs: number;
+      }
+    >();
+
+    submissions.forEach((s) => {
+      const key = `${s.userId}_${s.subjectId}`;
+      const existing = map.get(key);
+      if (!existing) {
+        map.set(key, {
+          key,
+          userId: s.userId,
+          subjectId: s.subjectId,
+          fullName: s.fullName,
+          studentCode: s.studentCode,
+          email: s.email,
+          used: 1,
+          bestScore: s.score10,
+          lastSubmittedMs: s.createdAtMs,
+        });
+      } else {
+        existing.used += 1;
+        if (s.score10 > existing.bestScore) existing.bestScore = s.score10;
+        if (s.createdAtMs >= existing.lastSubmittedMs) {
+          existing.lastSubmittedMs = s.createdAtMs;
+          existing.fullName = s.fullName;
+          existing.studentCode = s.studentCode;
+        }
+      }
+    });
+
+    // Also include overrides that have no submissions yet
+    attemptOverrides.forEach((o) => {
+      const key = `${o.userId}_${o.subjectId}`;
+      if (!map.has(key)) {
+        map.set(key, {
+          key,
+          userId: o.userId,
+          subjectId: o.subjectId,
+          fullName: o.fullName || 'Sinh viên',
+          studentCode: o.studentCode || '—',
+          email: o.email || '',
+          used: 0,
+          bestScore: 0,
+          lastSubmittedMs: o.updatedAtMs || 0,
+        });
+      }
+    });
+
+    const q = searchQuery.trim().toLowerCase();
+    return Array.from(map.values())
+      .filter((row) => {
+        if (subjectFilter !== 'all' && row.subjectId !== subjectFilter) return false;
+        if (!q) return true;
+        return (
+          row.fullName.toLowerCase().includes(q) ||
+          row.studentCode.toLowerCase().includes(q) ||
+          row.email.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => b.used - a.used || b.lastSubmittedMs - a.lastSubmittedMs);
+  }, [attemptOverrides, searchQuery, subjectFilter, submissions]);
 
   const handleConfirmDelete = async () => {
     if (!confirmDelete) return;
@@ -160,6 +334,63 @@ export function AdminDashboardView({
     }
   };
 
+  const handleSaveSetting = async (subjectId: SubjectId) => {
+    const draft = draftSettings[subjectId];
+    setSavingSubject(subjectId);
+    setActionNotice(null);
+    try {
+      await onSaveSubjectSetting(
+        subjectId,
+        draft.defaultMaxAttempts,
+        draft.allowUnlimited
+      );
+      const subj = getSubjectMeta(subjectId);
+      setActionNotice(
+        draft.allowUnlimited
+          ? `Đã mở không giới hạn số lần làm bài cho môn ${subj.shortName}.`
+          : `Đã cập nhật giới hạn mặc định môn ${subj.shortName}: ${draft.defaultMaxAttempts} lần/sinh viên.`
+      );
+    } finally {
+      setSavingSubject(null);
+    }
+  };
+
+  const handleOverrideChange = async (
+    row: {
+      key: string;
+      userId: string;
+      subjectId: SubjectId;
+      email: string;
+      fullName: string;
+      studentCode: string;
+    },
+    extraAttempts: number,
+    unlockedUnlimited: boolean,
+    label: string
+  ) => {
+    const clamped = Math.min(FIELD_LIMITS.maxExtraAttempts, Math.max(0, extraAttempts));
+    setBusyOverrideKey(row.key);
+    setActionNotice(null);
+    try {
+      await onUpdateAttemptOverride(
+        {
+          userId: row.userId,
+          subjectId: row.subjectId,
+          email: row.email,
+          fullName: row.fullName,
+          studentCode: row.studentCode,
+        },
+        clamped,
+        unlockedUnlimited
+      );
+      setActionNotice(
+        `Đã cập nhật lượt làm cho ${row.fullName} (${getSubjectMeta(row.subjectId).code}): ${label}.`
+      );
+    } finally {
+      setBusyOverrideKey(null);
+    }
+  };
+
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-20">
       {/* Header */}
@@ -169,7 +400,7 @@ export function AdminDashboardView({
             Quản trị viên · {ADMIN_EMAIL}
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900">
-            Bảng thống kê kết quả sinh viên
+            Trang quản trị môn CNTT 4.0 & Tin học 10
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -182,15 +413,79 @@ export function AdminDashboardView({
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             <span>Làm mới</span>
           </button>
+          {activeTab === 'stats' && (
+            <button
+              type="button"
+              disabled={filteredSubmissions.length === 0}
+              onClick={() =>
+                exportSubmissionsToCsv(
+                  filteredSubmissions,
+                  subjectFilter === 'all' ? 'tat-ca-mon' : subjectFilter
+                )
+              }
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#0F4C81] rounded-lg hover:bg-[#0B3A63] disabled:opacity-50 transition-colors cursor-pointer"
+            >
+              <Download className="w-4 h-4" />
+              <span>Xuất file CSV ({filteredSubmissions.length})</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Primary View Switcher & Subject Filter */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+        <div className="inline-flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg self-start">
           <button
             type="button"
-            disabled={filteredSubmissions.length === 0}
-            onClick={() => exportSubmissionsToCsv(filteredSubmissions)}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#0F4C81] rounded-lg hover:bg-[#0B3A63] disabled:opacity-50 transition-colors cursor-pointer"
+            onClick={() => setActiveTab('stats')}
+            className={`px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              activeTab === 'stats'
+                ? 'bg-white text-slate-900 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
           >
-            <Download className="w-4 h-4" />
-            <span>Xuất file CSV ({filteredSubmissions.length})</span>
+            Thống kê & Kết quả
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('attempts')}
+            className={`px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'attempts'
+                ? 'bg-white text-slate-900 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Unlock className="w-3.5 h-3.5" />
+            <span>Quản lý số lần làm</span>
+          </button>
+        </div>
+
+        <div className="inline-flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-lg self-start">
+          <button
+            type="button"
+            onClick={() => setSubjectFilter('all')}
+            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              subjectFilter === 'all'
+                ? 'bg-[#0F4C81] text-white'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Tất cả môn
+          </button>
+          {SUBJECTS.map((subj) => (
+            <button
+              key={subj.id}
+              type="button"
+              onClick={() => setSubjectFilter(subj.id)}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                subjectFilter === subj.id
+                  ? 'bg-[#0F4C81] text-white'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {subj.shortName}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -203,271 +498,618 @@ export function AdminDashboardView({
         </div>
       )}
 
-      {/* KPI Summary Strip */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200 rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-slate-200 mb-6">
-        <div className="p-5">
-          <p className="text-xs text-slate-500">Tổng lượt nộp bài</p>
-          <p className="font-mono text-2xl font-bold text-slate-900 tabular-nums mt-1">
-            {stats.total}
-          </p>
-          <p className="text-xs text-slate-400 mt-0.5 tabular-nums">
-            {stats.uniqueStudents} sinh viên
-          </p>
+      {actionNotice && (
+        <div
+          role="status"
+          className="mb-6 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm"
+        >
+          {actionNotice}
         </div>
-        <div className="p-5 border-l border-slate-200 lg:border-l-0">
-          <p className="text-xs text-slate-500">Điểm trung bình</p>
-          <p className="font-mono text-2xl font-bold text-[#0F4C81] tabular-nums mt-1">
-            {stats.avgScore.toFixed(2)}
-            <span className="text-sm font-medium text-slate-400">/10</span>
-          </p>
-        </div>
-        <div className="p-5">
-          <p className="text-xs text-slate-500">Tỷ lệ đúng trung bình</p>
-          <p className="font-mono text-2xl font-bold text-slate-900 tabular-nums mt-1">
-            {stats.avgAccuracy.toFixed(1)}%
-          </p>
-        </div>
-        <div className="p-5 border-l border-slate-200 lg:border-l-0">
-          <p className="text-xs text-slate-500">Tỷ lệ đạt (từ 5.0 điểm)</p>
-          <p className="font-mono text-2xl font-bold text-emerald-700 tabular-nums mt-1">
-            {stats.passRate.toFixed(1)}%
-          </p>
-        </div>
-      </section>
+      )}
 
-      {/* Analytics Charts */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6">
-          <h2 className="font-display text-base font-bold text-slate-900 mb-1">
-            Phổ điểm sinh viên
-          </h2>
-          <p className="text-xs text-slate-500 mb-4">Số lượt nộp bài theo từng mức điểm</p>
-          <div className="h-[230px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={stats.scoreBands} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                <XAxis
-                  dataKey="range"
-                  tick={{ fontSize: 12, fill: '#475569' }}
-                  axisLine={{ stroke: '#CBD5E1' }}
-                  tickLine={false}
-                />
-                <YAxis
-                  allowDecimals={false}
-                  tick={{ fontSize: 12, fill: '#475569' }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  cursor={{ fill: '#F1F5F9' }}
-                  contentStyle={{ borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '12px' }}
-                  formatter={(v) => [`${v} lượt nộp`, 'Số lượng']}
-                />
-                <Bar dataKey="count" radius={[6, 6, 0, 0]} maxBarSize={48}>
-                  {stats.scoreBands.map((band) => (
-                    <Cell key={band.range} fill={band.fill} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6">
-          <h2 className="font-display text-base font-bold text-slate-900 mb-1">
-            Tỷ lệ đúng trung bình theo bài học
-          </h2>
-          <p className="text-xs text-slate-500 mb-4">Nhận diện nội dung sinh viên còn yếu</p>
-          <div className="h-[230px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={stats.lessonAverages}
-                margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                <XAxis
-                  dataKey="lesson"
-                  tick={{ fontSize: 12, fill: '#475569' }}
-                  axisLine={{ stroke: '#CBD5E1' }}
-                  tickLine={false}
-                />
-                <YAxis
-                  domain={[0, 100]}
-                  tickFormatter={(v) => `${v}%`}
-                  tick={{ fontSize: 12, fill: '#475569' }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  cursor={{ fill: '#F1F5F9' }}
-                  contentStyle={{ borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '12px' }}
-                  formatter={(v, _n, item) => {
-                    const p = item?.payload as { title: string };
-                    return [`${v}%`, p.title];
-                  }}
-                />
-                <Bar dataKey="accuracy" fill="#0F4C81" radius={[6, 6, 0, 0]} maxBarSize={40} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </section>
-
-      {/* Filter & Search Toolbar */}
-      <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="p-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm theo Họ tên, MSSV hoặc email..."
-              className="w-full h-10 pl-9 pr-3 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#0F4C81] focus:ring-2 focus:ring-[#0F4C81]/20"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
-              {([
-                { key: 'all', label: 'Tất cả' },
-                { key: 'pass', label: 'Đạt' },
-                { key: 'fail', label: 'Chưa đạt' },
-              ] as const).map((item) => (
+      {activeTab === 'stats' ? (
+        <>
+          {/* Side-by-Side Per-Subject Comparison Strip when viewing all subjects */}
+          {subjectFilter === 'all' && (
+            <section className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+              {perSubjectOverview.map((item) => (
                 <button
-                  key={item.key}
+                  key={item.subject.id}
                   type="button"
-                  onClick={() => setStatusFilter(item.key)}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    statusFilter === item.key
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                  onClick={() => setSubjectFilter(item.subject.id)}
+                  className="text-left bg-white border border-slate-200 rounded-xl p-5 hover:border-[#0F4C81]/50 transition-colors cursor-pointer"
                 >
-                  {item.label}
+                  <div className="flex items-start justify-between gap-3 mb-4">
+                    <div>
+                      <p className="font-mono text-xs font-semibold text-[#0F4C81]">
+                        {item.subject.code}
+                      </p>
+                      <h2 className="text-base font-bold text-slate-900 mt-0.5">
+                        {item.subject.name}
+                      </h2>
+                    </div>
+                    <span className="text-xs font-semibold text-[#0F4C81] whitespace-nowrap">
+                      Xem chi tiết →
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-3 pt-3 border-t border-slate-100">
+                    <div>
+                      <p className="text-[11px] text-slate-500">Lượt nộp</p>
+                      <p className="font-mono text-base font-bold text-slate-900 tabular-nums mt-0.5">
+                        {item.total}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-slate-500">Sinh viên</p>
+                      <p className="font-mono text-base font-bold text-slate-900 tabular-nums mt-0.5">
+                        {item.uniqueStudents}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-slate-500">Điểm TB</p>
+                      <p className="font-mono text-base font-bold text-[#0F4C81] tabular-nums mt-0.5">
+                        {item.avgScore.toFixed(2)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-slate-500">Tỷ lệ đạt</p>
+                      <p className="font-mono text-base font-bold text-emerald-700 tabular-nums mt-0.5">
+                        {item.passRate.toFixed(1)}%
+                      </p>
+                    </div>
+                  </div>
                 </button>
               ))}
+            </section>
+          )}
+
+          {/* KPI Summary Strip for Current Filter */}
+          <section className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200 rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-slate-200 mb-6">
+            <div className="p-5">
+              <p className="text-xs text-slate-500">
+                Tổng lượt nộp ({subjectFilter === 'all' ? '2 môn' : getSubjectMeta(subjectFilter).code})
+              </p>
+              <p className="font-mono text-2xl font-bold text-slate-900 tabular-nums mt-1">
+                {stats.total}
+              </p>
+              <p className="text-xs text-slate-400 mt-0.5 tabular-nums">
+                {stats.uniqueStudents} sinh viên
+              </p>
+            </div>
+            <div className="p-5 border-l border-slate-200 lg:border-l-0">
+              <p className="text-xs text-slate-500">Điểm trung bình</p>
+              <p className="font-mono text-2xl font-bold text-[#0F4C81] tabular-nums mt-1">
+                {stats.avgScore.toFixed(2)}
+                <span className="text-sm font-medium text-slate-400">/10</span>
+              </p>
+            </div>
+            <div className="p-5">
+              <p className="text-xs text-slate-500">Tỷ lệ đúng trung bình</p>
+              <p className="font-mono text-2xl font-bold text-slate-900 tabular-nums mt-1">
+                {stats.avgAccuracy.toFixed(1)}%
+              </p>
+            </div>
+            <div className="p-5 border-l border-slate-200 lg:border-l-0">
+              <p className="text-xs text-slate-500">Tỷ lệ đạt (từ 5.0 điểm)</p>
+              <p className="font-mono text-2xl font-bold text-emerald-700 tabular-nums mt-1">
+                {stats.passRate.toFixed(1)}%
+              </p>
+            </div>
+          </section>
+
+          {/* Analytics Charts */}
+          <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6">
+              <h2 className="font-display text-base font-bold text-slate-900 mb-1">
+                Phổ điểm {subjectFilter === 'all' ? 'toàn hệ thống' : getSubjectMeta(subjectFilter).shortName}
+              </h2>
+              <p className="text-xs text-slate-500 mb-4">Số lượt nộp bài theo từng mức điểm</p>
+              <div className="h-[230px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={stats.scoreBands} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                    <XAxis
+                      dataKey="range"
+                      tick={{ fontSize: 12, fill: '#475569' }}
+                      axisLine={{ stroke: '#CBD5E1' }}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      allowDecimals={false}
+                      tick={{ fontSize: 12, fill: '#475569' }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <Tooltip
+                      cursor={{ fill: '#F1F5F9' }}
+                      contentStyle={{ borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '12px' }}
+                      formatter={(v) => [`${v} lượt nộp`, 'Số lượng']}
+                    />
+                    <Bar dataKey="count" radius={[6, 6, 0, 0]} maxBarSize={48}>
+                      {stats.scoreBands.map((band) => (
+                        <Cell key={band.range} fill={band.fill} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
             </div>
 
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as SortOption)}
-              aria-label="Sắp xếp kết quả"
-              className="h-9 px-3 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#0F4C81]"
-            >
-              <option value="newest">Mới nhất</option>
-              <option value="scoreDesc">Điểm cao nhất</option>
-              <option value="scoreAsc">Điểm thấp nhất</option>
-              <option value="fastest">Làm nhanh nhất</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Data Table */}
-        {loading ? (
-          <div className="p-6 space-y-3">
-            {[1, 2, 3, 4].map((row) => (
-              <div key={row} className="h-10 bg-slate-100 rounded-lg animate-pulse" />
-            ))}
-          </div>
-        ) : filteredSubmissions.length === 0 ? (
-          <div className="p-12 text-center">
-            <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-3">
-              <Users className="w-6 h-6" />
+            <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6">
+              <h2 className="font-display text-base font-bold text-slate-900 mb-1">
+                {subjectFilter === 'all'
+                  ? 'So sánh tỷ lệ đúng trung bình theo môn'
+                  : `Tỷ lệ đúng theo bài/chủ đề (${getSubjectMeta(subjectFilter).code})`}
+              </h2>
+              <p className="text-xs text-slate-500 mb-4">
+                {subjectFilter === 'all'
+                  ? 'Chọn từng môn phía trên để xem chi tiết từng bài học'
+                  : 'Nhận diện nội dung sinh viên còn yếu'}
+              </p>
+              <div className="h-[230px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={stats.topicAverages}
+                    margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                    <XAxis
+                      dataKey="label"
+                      tick={{ fontSize: 12, fill: '#475569' }}
+                      axisLine={{ stroke: '#CBD5E1' }}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      domain={[0, 100]}
+                      tickFormatter={(v) => `${v}%`}
+                      tick={{ fontSize: 12, fill: '#475569' }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <Tooltip
+                      cursor={{ fill: '#F1F5F9' }}
+                      contentStyle={{ borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '12px' }}
+                      formatter={(v, _n, item) => {
+                        const p = item?.payload as { title: string };
+                        return [`${v}%`, p.title];
+                      }}
+                    />
+                    <Bar dataKey="accuracy" fill="#0F4C81" radius={[6, 6, 0, 0]} maxBarSize={44} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
             </div>
-            <p className="text-sm font-semibold text-slate-900">
-              {submissions.length === 0
-                ? 'Chưa có sinh viên nào nộp bài'
-                : 'Không tìm thấy kết quả phù hợp với bộ lọc'}
-            </p>
-            <p className="text-xs text-slate-500 mt-1">
-              {submissions.length === 0
-                ? 'Dữ liệu sẽ tự động hiển thị ngay sau khi sinh viên hoàn thành bài kiểm tra.'
-                : 'Thử thay đổi từ khóa tìm kiếm hoặc bộ lọc trạng thái.'}
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
-                <tr>
-                  <th className="py-3 px-4">STT</th>
-                  <th className="py-3 px-4">Họ và tên</th>
-                  <th className="py-3 px-4">MSSV</th>
-                  <th className="py-3 px-4">Email</th>
-                  <th className="py-3 px-4">Thời gian nộp</th>
-                  <th className="py-3 px-4 text-right">Thời lượng</th>
-                  <th className="py-3 px-4 text-right">Đúng / Sai</th>
-                  <th className="py-3 px-4 text-right">Tỷ lệ</th>
-                  <th className="py-3 px-4 text-right">Điểm</th>
-                  <th className="py-3 px-4 text-right">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredSubmissions.map((sub, idx) => (
-                  <tr key={sub.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="py-2.5 px-4 font-mono text-xs text-slate-500 tabular-nums">
-                      {idx + 1}
-                    </td>
-                    <td className="py-2.5 px-4 font-medium text-slate-900 whitespace-nowrap">
-                      {sub.fullName}
-                    </td>
-                    <td className="py-2.5 px-4 font-mono text-xs font-semibold text-slate-700 whitespace-nowrap">
-                      {sub.studentCode}
-                    </td>
-                    <td className="py-2.5 px-4 text-xs text-slate-500 whitespace-nowrap">
-                      {sub.email}
-                    </td>
-                    <td className="py-2.5 px-4 text-xs text-slate-600 whitespace-nowrap tabular-nums">
-                      {formatDateTimeVietnamese(sub.createdAtMs)}
-                    </td>
-                    <td className="py-2.5 px-4 text-right font-mono text-xs text-slate-600 tabular-nums whitespace-nowrap">
-                      {formatTimer(sub.durationSeconds)}
-                    </td>
-                    <td className="py-2.5 px-4 text-right font-mono text-xs tabular-nums whitespace-nowrap">
-                      <span className="text-emerald-700 font-semibold">{sub.correctCount}</span>
-                      <span className="text-slate-300 mx-1">/</span>
-                      <span className="text-red-700 font-semibold">{sub.wrongCount}</span>
-                    </td>
-                    <td className="py-2.5 px-4 text-right font-mono text-xs text-slate-700 tabular-nums">
-                      {sub.accuracyPercent.toFixed(1)}%
-                    </td>
-                    <td
-                      className={`py-2.5 px-4 text-right font-mono font-bold tabular-nums ${
-                        sub.score10 >= 5 ? 'text-emerald-700' : 'text-red-700'
+          </section>
+
+          {/* Filter & Search Toolbar + Table */}
+          <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="p-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div className="relative flex-1 max-w-md">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Tìm theo Họ tên, MSSV hoặc email..."
+                  className="w-full h-10 pl-9 pr-3 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#0F4C81] focus:ring-2 focus:ring-[#0F4C81]/20"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+                  {([
+                    { key: 'all', label: 'Tất cả' },
+                    { key: 'pass', label: 'Đạt' },
+                    { key: 'fail', label: 'Chưa đạt' },
+                  ] as const).map((item) => (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => setStatusFilter(item.key)}
+                      className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        statusFilter === item.key
+                          ? 'bg-white text-slate-900 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
-                      {formatScore(sub.score10)}
-                    </td>
-                    <td className="py-2.5 px-4 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => onViewSubmission(sub)}
-                          className="p-1.5 rounded-md text-[#0F4C81] hover:bg-[#0F4C81]/10 transition-colors cursor-pointer"
-                          title="Xem chi tiết bài làm"
-                          aria-label={`Xem chi tiết bài làm của ${sub.fullName}`}
-                        >
-                          <Eye className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDelete(sub)}
-                          className="p-1.5 rounded-md text-slate-400 hover:text-red-700 hover:bg-red-50 transition-colors cursor-pointer"
-                          title="Xóa bản ghi"
-                          aria-label={`Xóa bản ghi của ${sub.fullName}`}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as SortOption)}
+                  aria-label="Sắp xếp kết quả"
+                  className="h-9 px-3 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#0F4C81]"
+                >
+                  <option value="newest">Mới nhất</option>
+                  <option value="scoreDesc">Điểm cao nhất</option>
+                  <option value="scoreAsc">Điểm thấp nhất</option>
+                  <option value="fastest">Làm nhanh nhất</option>
+                </select>
+              </div>
+            </div>
+
+            {loading ? (
+              <div className="p-6 space-y-3">
+                {[1, 2, 3, 4].map((row) => (
+                  <div key={row} className="h-10 bg-slate-100 rounded-lg animate-pulse" />
                 ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+              </div>
+            ) : filteredSubmissions.length === 0 ? (
+              <div className="p-12 text-center">
+                <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-3">
+                  <Users className="w-6 h-6" />
+                </div>
+                <p className="text-sm font-semibold text-slate-900">
+                  {subjectScopedSubmissions.length === 0
+                    ? 'Chưa có sinh viên nào nộp bài cho môn này'
+                    : 'Không tìm thấy kết quả phù hợp với bộ lọc'}
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm text-left">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
+                    <tr>
+                      <th className="py-3 px-4">STT</th>
+                      <th className="py-3 px-4">Môn học</th>
+                      <th className="py-3 px-4">Lượt</th>
+                      <th className="py-3 px-4">Họ và tên</th>
+                      <th className="py-3 px-4">MSSV</th>
+                      <th className="py-3 px-4">Email</th>
+                      <th className="py-3 px-4">Thời gian nộp</th>
+                      <th className="py-3 px-4 text-right">Thời lượng</th>
+                      <th className="py-3 px-4 text-right">Đúng / Sai</th>
+                      <th className="py-3 px-4 text-right">Điểm</th>
+                      <th className="py-3 px-4 text-right">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredSubmissions.map((sub, idx) => {
+                      const subj = getSubjectMeta(sub.subjectId);
+                      return (
+                        <tr key={sub.id} className="hover:bg-slate-50/70 transition-colors">
+                          <td className="py-2.5 px-4 font-mono text-xs text-slate-500 tabular-nums">
+                            {idx + 1}
+                          </td>
+                          <td className="py-2.5 px-4 text-xs font-semibold text-slate-800 whitespace-nowrap">
+                            {subj.shortName}
+                          </td>
+                          <td className="py-2.5 px-4 font-mono text-xs text-slate-600 tabular-nums whitespace-nowrap">
+                            #{sub.attemptNumber}
+                          </td>
+                          <td className="py-2.5 px-4 font-medium text-slate-900 whitespace-nowrap">
+                            {sub.fullName}
+                          </td>
+                          <td className="py-2.5 px-4 font-mono text-xs font-semibold text-slate-700 whitespace-nowrap">
+                            {sub.studentCode}
+                          </td>
+                          <td className="py-2.5 px-4 text-xs text-slate-500 whitespace-nowrap">
+                            {sub.email}
+                          </td>
+                          <td className="py-2.5 px-4 text-xs text-slate-600 whitespace-nowrap tabular-nums">
+                            {formatDateTimeVietnamese(sub.createdAtMs)}
+                          </td>
+                          <td className="py-2.5 px-4 text-right font-mono text-xs text-slate-600 tabular-nums whitespace-nowrap">
+                            {formatTimer(sub.durationSeconds)}
+                          </td>
+                          <td className="py-2.5 px-4 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                            <span className="text-emerald-700 font-semibold">{sub.correctCount}</span>
+                            <span className="text-slate-300 mx-1">/</span>
+                            <span className="text-red-700 font-semibold">{sub.wrongCount}</span>
+                          </td>
+                          <td
+                            className={`py-2.5 px-4 text-right font-mono font-bold tabular-nums ${
+                              sub.score10 >= 5 ? 'text-emerald-700' : 'text-red-700'
+                            }`}
+                          >
+                            {formatScore(sub.score10)}
+                          </td>
+                          <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => onViewSubmission(sub)}
+                                className="p-1.5 rounded-md text-[#0F4C81] hover:bg-[#0F4C81]/10 transition-colors cursor-pointer"
+                                title="Xem chi tiết bài làm"
+                                aria-label={`Xem chi tiết bài làm của ${sub.fullName}`}
+                              >
+                                <Eye className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDelete(sub)}
+                                className="p-1.5 rounded-md text-slate-400 hover:text-red-700 hover:bg-red-50 transition-colors cursor-pointer"
+                                title="Xóa bản ghi"
+                                aria-label={`Xóa bản ghi của ${sub.fullName}`}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </>
+      ) : (
+        /* Tab 2: Attempt Limit Controls */
+        <div className="space-y-6">
+          {/* Global Per-Subject Default Settings */}
+          <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {SUBJECTS.map((subj) => {
+              const draft = draftSettings[subj.id];
+              const isSaving = savingSubject === subj.id;
+              return (
+                <div
+                  key={subj.id}
+                  className="bg-white border border-slate-200 rounded-xl p-6 space-y-5"
+                >
+                  <div>
+                    <p className="font-mono text-xs font-semibold text-[#0F4C81]">{subj.code}</p>
+                    <h2 className="text-lg font-bold text-slate-900 mt-0.5">{subj.name}</h2>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Cài đặt số lần làm bài áp dụng chung cho toàn bộ sinh viên.
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4 py-3 border-y border-slate-100">
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900">Số lần tối đa mặc định</p>
+                      <p className="text-xs text-slate-500">Mặc định hệ thống là 3 lần</p>
+                    </div>
+                    <div className="inline-flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={draft.allowUnlimited || draft.defaultMaxAttempts <= FIELD_LIMITS.minDefaultAttempts}
+                        onClick={() =>
+                          setDraftSettings((prev) => ({
+                            ...prev,
+                            [subj.id]: {
+                              ...prev[subj.id],
+                              defaultMaxAttempts: Math.max(
+                                FIELD_LIMITS.minDefaultAttempts,
+                                prev[subj.id].defaultMaxAttempts - 1
+                              ),
+                            },
+                          }))
+                        }
+                        className="w-9 h-9 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                        aria-label="Giảm số lần tối đa"
+                      >
+                        <Minus className="w-4 h-4" />
+                      </button>
+                      <span className="w-10 text-center font-mono text-lg font-bold text-slate-900 tabular-nums">
+                        {draft.allowUnlimited ? '∞' : draft.defaultMaxAttempts}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={draft.allowUnlimited || draft.defaultMaxAttempts >= FIELD_LIMITS.maxDefaultAttempts}
+                        onClick={() =>
+                          setDraftSettings((prev) => ({
+                            ...prev,
+                            [subj.id]: {
+                              ...prev[subj.id],
+                              defaultMaxAttempts: Math.min(
+                                FIELD_LIMITS.maxDefaultAttempts,
+                                prev[subj.id].defaultMaxAttempts + 1
+                              ),
+                            },
+                          }))
+                        }
+                        className="w-9 h-9 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                        aria-label="Tăng số lần tối đa"
+                      >
+                        <Plus className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <label className="flex items-center justify-between gap-3 cursor-pointer">
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900">
+                        Mở không giới hạn toàn môn
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        Cho phép sinh viên làm lại liên tục để ôn tập
+                      </p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={draft.allowUnlimited}
+                      onChange={(e) =>
+                        setDraftSettings((prev) => ({
+                          ...prev,
+                          [subj.id]: {
+                            ...prev[subj.id],
+                            allowUnlimited: e.target.checked,
+                          },
+                        }))
+                      }
+                      className="w-5 h-5 accent-[#0F4C81] rounded cursor-pointer"
+                    />
+                  </label>
+
+                  <button
+                    type="button"
+                    disabled={isSaving}
+                    onClick={() => void handleSaveSetting(subj.id)}
+                    className="w-full min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#0F4C81] text-white text-sm font-semibold rounded-lg hover:bg-[#0B3A63] disabled:opacity-60 transition-colors cursor-pointer"
+                  >
+                    <Save className="w-4 h-4" />
+                    <span>{isSaving ? 'Đang lưu...' : `Lưu cài đặt ${subj.shortName}`}</span>
+                  </button>
+                </div>
+              );
+            })}
+          </section>
+
+          {/* Per-Student Attempt Unlock Table */}
+          <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">
+                  Mở thêm lượt làm cho từng sinh viên
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Cấp thêm +1, +3 lượt hoặc bật không giới hạn riêng cho sinh viên đã hết lượt.
+                </p>
+              </div>
+              <div className="relative w-full sm:w-72">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Tìm sinh viên, MSSV, email..."
+                  className="w-full h-10 pl-9 pr-3 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-[#0F4C81]"
+                />
+              </div>
+            </div>
+
+            {studentQuotaRows.length === 0 ? (
+              <div className="p-12 text-center text-sm text-slate-600">
+                Chưa có sinh viên nào làm bài trong môn đã chọn.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm text-left">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
+                    <tr>
+                      <th className="py-3 px-4">Sinh viên</th>
+                      <th className="py-3 px-4">MSSV</th>
+                      <th className="py-3 px-4">Môn học</th>
+                      <th className="py-3 px-4 text-right">Đã làm / Giới hạn</th>
+                      <th className="py-3 px-4 text-right">Điểm cao nhất</th>
+                      <th className="py-3 px-4 text-right">Cấp thêm lượt</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {studentQuotaRows.map((row) => {
+                      const override = overrideMap.get(row.key);
+                      const setting = subjectSettings[row.subjectId];
+                      const quota = computeAttemptQuota(row.used, setting, override);
+                      const isBusy = busyOverrideKey === row.key;
+                      const currentExtra = override?.extraAttempts ?? 0;
+                      const currentUnlimited = Boolean(override?.unlockedUnlimited);
+                      const subj = getSubjectMeta(row.subjectId);
+
+                      return (
+                        <tr key={row.key} className="hover:bg-slate-50/70 transition-colors">
+                          <td className="py-3 px-4">
+                            <p className="font-medium text-slate-900 whitespace-nowrap">
+                              {row.fullName}
+                            </p>
+                            <p className="text-xs text-slate-500 whitespace-nowrap">{row.email}</p>
+                          </td>
+                          <td className="py-3 px-4 font-mono text-xs font-semibold text-slate-700 whitespace-nowrap">
+                            {row.studentCode}
+                          </td>
+                          <td className="py-3 px-4 text-xs font-semibold text-slate-800 whitespace-nowrap">
+                            {subj.shortName}
+                          </td>
+                          <td className="py-3 px-4 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                            <span
+                              className={
+                                !quota.canStart
+                                  ? 'text-red-700 font-bold'
+                                  : quota.isUnlimited
+                                    ? 'text-emerald-700 font-semibold'
+                                    : 'text-slate-900 font-semibold'
+                              }
+                            >
+                              {quota.used} / {quota.isUnlimited ? '∞' : quota.effectiveMax}
+                            </span>
+                            {currentExtra > 0 && !quota.isUnlimited && (
+                              <span className="text-slate-400 ml-1">(+{currentExtra})</span>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 text-right font-mono font-bold tabular-nums text-[#0F4C81]">
+                            {row.used > 0 ? formatScore(row.bestScore) : '—'}
+                          </td>
+                          <td className="py-3 px-4 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={isBusy || currentExtra >= FIELD_LIMITS.maxExtraAttempts}
+                                onClick={() =>
+                                  void handleOverrideChange(
+                                    row,
+                                    currentExtra + 1,
+                                    currentUnlimited,
+                                    `+${currentExtra + 1} lượt thêm`
+                                  )
+                                }
+                                className="px-2.5 py-1.5 text-xs font-semibold text-[#0F4C81] bg-[#0F4C81]/8 rounded-md hover:bg-[#0F4C81]/15 disabled:opacity-40 cursor-pointer"
+                              >
+                                +1 lượt
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isBusy || currentExtra >= FIELD_LIMITS.maxExtraAttempts}
+                                onClick={() =>
+                                  void handleOverrideChange(
+                                    row,
+                                    currentExtra + 3,
+                                    currentUnlimited,
+                                    `+${Math.min(FIELD_LIMITS.maxExtraAttempts, currentExtra + 3)} lượt thêm`
+                                  )
+                                }
+                                className="px-2.5 py-1.5 text-xs font-semibold text-[#0F4C81] bg-[#0F4C81]/8 rounded-md hover:bg-[#0F4C81]/15 disabled:opacity-40 cursor-pointer"
+                              >
+                                +3 lượt
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() =>
+                                  void handleOverrideChange(
+                                    row,
+                                    currentExtra,
+                                    !currentUnlimited,
+                                    !currentUnlimited ? 'mở không giới hạn' : 'tắt không giới hạn'
+                                  )
+                                }
+                                className={`px-2.5 py-1.5 text-xs font-semibold rounded-md border transition-colors disabled:opacity-40 cursor-pointer ${
+                                  currentUnlimited
+                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                                }`}
+                              >
+                                {currentUnlimited ? 'Đang mở ∞' : 'Mở ∞'}
+                              </button>
+                              {(currentExtra > 0 || currentUnlimited) && (
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() =>
+                                    void handleOverrideChange(row, 0, false, 'đặt lại mặc định')
+                                  }
+                                  className="p-1.5 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                                  title="Đặt lại về giới hạn mặc định"
+                                  aria-label={`Đặt lại giới hạn của ${row.fullName}`}
+                                >
+                                  <RotateCcw className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
 
       {/* Delete Confirmation Modal */}
       {confirmDelete && (
@@ -479,7 +1121,8 @@ export function AdminDashboardView({
           <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl p-6">
             <h2 className="text-lg font-bold text-slate-900 mb-2">Xóa kết quả bài làm?</h2>
             <p className="text-sm text-slate-600 mb-5">
-              Bạn chắc chắn muốn xóa bản ghi của sinh viên{' '}
+              Bạn chắc chắn muốn xóa bản ghi môn{' '}
+              <strong>{getSubjectMeta(confirmDelete.subjectId).shortName}</strong> của sinh viên{' '}
               <strong className="text-slate-900">{confirmDelete.fullName}</strong> (
               <span className="font-mono">{confirmDelete.studentCode}</span>, điểm{' '}
               <strong className="font-mono">{formatScore(confirmDelete.score10)}/10</strong>)?

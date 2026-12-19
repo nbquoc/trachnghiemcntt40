@@ -1,13 +1,16 @@
+import { useMemo, useState } from 'react';
 import { Eye, FileText, RefreshCw } from 'lucide-react';
+import { getSubjectMeta, SUBJECTS } from '../data/questions';
 import {
   formatDateTimeVietnamese,
   formatDurationVietnamese,
   formatScore,
 } from '../lib/validation';
-import { QuizSubmission } from '../types/quiz';
+import { QuizSubmission, StudentAttemptQuota, SubjectId } from '../types/quiz';
 
 interface HistoryViewProps {
   submissions: QuizSubmission[];
+  quotasBySubject: Record<SubjectId, StudentAttemptQuota>;
   loading: boolean;
   error: string | null;
   onRefresh: () => void;
@@ -17,12 +20,37 @@ interface HistoryViewProps {
 
 export function HistoryView({
   submissions,
+  quotasBySubject,
   loading,
   error,
   onRefresh,
   onSelectSubmission,
   onGoHome,
 }: HistoryViewProps) {
+  const [subjectFilter, setSubjectFilter] = useState<'all' | SubjectId>('all');
+
+  const filtered = useMemo(
+    () =>
+      subjectFilter === 'all'
+        ? submissions
+        : submissions.filter((s) => s.subjectId === subjectFilter),
+    [subjectFilter, submissions]
+  );
+
+  const summaryBySubject = useMemo(() => {
+    return SUBJECTS.map((subj) => {
+      const list = submissions.filter((s) => s.subjectId === subj.id);
+      const best = list.length > 0 ? Math.max(...list.map((s) => s.score10)) : null;
+      const quota = quotasBySubject[subj.id];
+      return {
+        subject: subj,
+        attemptsCount: list.length,
+        bestScore: best,
+        quota,
+      };
+    });
+  }, [quotasBySubject, submissions]);
+
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-20">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
@@ -31,7 +59,7 @@ export function HistoryView({
             Lịch sử bài làm của bạn
           </h1>
           <p className="text-sm text-slate-600 mt-1">
-            Xem lại điểm số và giải thích chi tiết các lần kiểm tra đã nộp.
+            Theo dõi số lượt làm bài, điểm cao nhất và giải thích đáp án theo từng môn học.
           </p>
         </div>
         <button
@@ -45,6 +73,45 @@ export function HistoryView({
         </button>
       </div>
 
+      {/* Per-Subject Best Score & Quota Strip */}
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        {summaryBySubject.map(({ subject, bestScore, quota }) => (
+          <div
+            key={subject.id}
+            className="bg-white border border-slate-200 rounded-xl p-5 flex items-center justify-between gap-4"
+          >
+            <div>
+              <p className="text-xs font-mono font-medium text-slate-500">{subject.code}</p>
+              <h2 className="text-base font-bold text-slate-900 mt-0.5">{subject.shortName}</h2>
+              <p
+                className={`text-xs font-medium mt-1.5 tabular-nums ${
+                  !quota.canStart
+                    ? 'text-amber-800'
+                    : quota.isUnlimited
+                      ? 'text-emerald-700'
+                      : 'text-slate-600'
+                }`}
+              >
+                {quota.isUnlimited
+                  ? `Đã làm ${quota.used} lượt · Không giới hạn`
+                  : `Số lượt: ${quota.used}/${quota.effectiveMax} (${
+                      quota.canStart ? `còn ${quota.remaining}` : 'đã hết lượt'
+                    })`}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-xs text-slate-500">Điểm cao nhất</p>
+              <p className="font-mono text-2xl font-bold text-[#0F4C81] tabular-nums mt-0.5">
+                {bestScore !== null ? formatScore(bestScore) : '—'}
+                {bestScore !== null && (
+                  <span className="text-xs font-medium text-slate-400">/10</span>
+                )}
+              </p>
+            </div>
+          </div>
+        ))}
+      </section>
+
       {error && (
         <div
           role="alert"
@@ -54,6 +121,38 @@ export function HistoryView({
         </div>
       )}
 
+      {/* Subject Filter Tabs */}
+      <div className="mb-4 inline-flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg">
+        <button
+          type="button"
+          onClick={() => setSubjectFilter('all')}
+          className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            subjectFilter === 'all'
+              ? 'bg-white text-slate-900 shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          Tất cả môn ({submissions.length})
+        </button>
+        {SUBJECTS.map((subj) => {
+          const count = submissions.filter((s) => s.subjectId === subj.id).length;
+          return (
+            <button
+              key={subj.id}
+              type="button"
+              onClick={() => setSubjectFilter(subj.id)}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 tabular-nums cursor-pointer ${
+                subjectFilter === subj.id
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {subj.shortName} ({count})
+            </button>
+          );
+        })}
+      </div>
+
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         {loading ? (
           <div className="p-6 space-y-3">
@@ -61,16 +160,16 @@ export function HistoryView({
               <div key={row} className="h-11 bg-slate-100 rounded-lg animate-pulse" />
             ))}
           </div>
-        ) : submissions.length === 0 ? (
+        ) : filtered.length === 0 ? (
           <div className="p-12 text-center">
             <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-4">
               <FileText className="w-6 h-6" />
             </div>
             <h2 className="text-base font-bold text-slate-900 mb-1.5">
-              Chưa có bài kiểm tra nào được nộp
+              Chưa có bài kiểm tra nào trong mục này
             </h2>
             <p className="text-sm text-slate-600 mb-5">
-              Hãy hoàn thành bài kiểm tra 50 câu CNTT 4.0 để lưu kết quả và xem phân tích chi tiết.
+              Hoàn thành bài kiểm tra 50 câu để lưu kết quả và xem phân tích chi tiết.
             </p>
             <button
               type="button"
@@ -85,7 +184,8 @@ export function HistoryView({
             <table className="w-full text-sm text-left">
               <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
                 <tr>
-                  <th className="py-3 px-4">Lần nộp</th>
+                  <th className="py-3 px-4">Môn học</th>
+                  <th className="py-3 px-4">Lượt</th>
                   <th className="py-3 px-4">Thời gian nộp</th>
                   <th className="py-3 px-4">Thời lượng làm</th>
                   <th className="py-3 px-4 text-right">Đúng / Sai</th>
@@ -95,40 +195,47 @@ export function HistoryView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {submissions.map((sub, idx) => (
-                  <tr key={sub.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="py-3 px-4 font-mono text-xs text-slate-500 tabular-nums">
-                      #{submissions.length - idx}
-                    </td>
-                    <td className="py-3 px-4 text-slate-900 whitespace-nowrap tabular-nums">
-                      {formatDateTimeVietnamese(sub.createdAtMs)}
-                    </td>
-                    <td className="py-3 px-4 text-slate-600 whitespace-nowrap tabular-nums">
-                      {formatDurationVietnamese(sub.durationSeconds)}
-                    </td>
-                    <td className="py-3 px-4 text-right font-mono text-xs tabular-nums whitespace-nowrap">
-                      <span className="text-emerald-700 font-semibold">{sub.correctCount}</span>
-                      <span className="text-slate-300 mx-1">/</span>
-                      <span className="text-red-700 font-semibold">{sub.wrongCount}</span>
-                    </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-700">
-                      {sub.accuracyPercent.toFixed(1)}%
-                    </td>
-                    <td className="py-3 px-4 text-right font-mono font-bold tabular-nums text-[#0F4C81]">
-                      {formatScore(sub.score10)}
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => onSelectSubmission(sub)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0F4C81] bg-[#0F4C81]/8 rounded-md hover:bg-[#0F4C81]/15 transition-colors whitespace-nowrap cursor-pointer"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>Xem đáp án</span>
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {filtered.map((sub) => {
+                  const subj = getSubjectMeta(sub.subjectId);
+                  return (
+                    <tr key={sub.id} className="hover:bg-slate-50/70 transition-colors">
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <span className="font-semibold text-slate-900">{subj.shortName}</span>
+                        <span className="text-xs font-mono text-slate-500 ml-1.5">{subj.code}</span>
+                      </td>
+                      <td className="py-3 px-4 font-mono text-xs text-slate-600 tabular-nums whitespace-nowrap">
+                        Lượt {sub.attemptNumber}
+                      </td>
+                      <td className="py-3 px-4 text-slate-900 whitespace-nowrap tabular-nums">
+                        {formatDateTimeVietnamese(sub.createdAtMs)}
+                      </td>
+                      <td className="py-3 px-4 text-slate-600 whitespace-nowrap tabular-nums">
+                        {formatDurationVietnamese(sub.durationSeconds)}
+                      </td>
+                      <td className="py-3 px-4 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                        <span className="text-emerald-700 font-semibold">{sub.correctCount}</span>
+                        <span className="text-slate-300 mx-1">/</span>
+                        <span className="text-red-700 font-semibold">{sub.wrongCount}</span>
+                      </td>
+                      <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-700">
+                        {sub.accuracyPercent.toFixed(1)}%
+                      </td>
+                      <td className="py-3 px-4 text-right font-mono font-bold tabular-nums text-[#0F4C81]">
+                        {formatScore(sub.score10)}
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => onSelectSubmission(sub)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0F4C81] bg-[#0F4C81]/8 rounded-md hover:bg-[#0F4C81]/15 transition-colors whitespace-nowrap cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Xem đáp án</span>
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

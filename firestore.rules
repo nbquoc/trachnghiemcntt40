@@ -12,6 +12,10 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidSubjectId(subjectId) {
+      return subjectId is string && subjectId in ['cntt40', 'inf201'];
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -83,6 +87,8 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'userId',
+          'subjectId',
+          'attemptNumber',
           'email',
           'fullName',
           'studentCode',
@@ -101,6 +107,8 @@ service cloud.firestore {
         && data.userId.size() >= 1
         && data.userId.size() <= 128
         && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && (!('subjectId' in data) || isValidSubjectId(data.subjectId))
+        && (!('attemptNumber' in data) || (data.attemptNumber is int && data.attemptNumber >= 1 && data.attemptNumber <= 100))
         && data.email is string
         && data.email.size() >= 5
         && data.email.size() <= 120
@@ -134,6 +142,41 @@ service cloud.firestore {
         && data.durationSeconds >= 0 && data.durationSeconds <= 2700
         && data.autoSubmitted is bool
         && data.createdAt is timestamp;
+    }
+
+    function isValidSubjectSetting(data) {
+      return data is map
+        && data.keys().hasAll(['subjectId', 'defaultMaxAttempts', 'allowUnlimited', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['subjectId', 'defaultMaxAttempts', 'allowUnlimited', 'updatedBy', 'updatedAt'])
+        && isValidSubjectId(data.subjectId)
+        && data.defaultMaxAttempts is int
+        && data.defaultMaxAttempts >= 1 && data.defaultMaxAttempts <= 20
+        && data.allowUnlimited is bool
+        && data.updatedBy is string
+        && data.updatedBy.size() >= 5
+        && data.updatedBy.size() <= 120
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAttemptOverride(data) {
+      return data is map
+        && data.keys().hasAll(['userId', 'subjectId', 'extraAttempts', 'unlockedUnlimited', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'subjectId', 'email', 'fullName', 'studentCode', 'extraAttempts', 'unlockedUnlimited', 'updatedBy', 'updatedAt'])
+        && data.userId is string
+        && data.userId.size() >= 1
+        && data.userId.size() <= 128
+        && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidSubjectId(data.subjectId)
+        && (!('email' in data) || (data.email is string && data.email.size() <= 120))
+        && (!('fullName' in data) || (data.fullName is string && data.fullName.size() <= 100))
+        && (!('studentCode' in data) || (data.studentCode is string && data.studentCode.size() <= 30))
+        && data.extraAttempts is int
+        && data.extraAttempts >= 0 && data.extraAttempts <= 20
+        && data.unlockedUnlimited is bool
+        && data.updatedBy is string
+        && data.updatedBy.size() >= 5
+        && data.updatedBy.size() <= 120
+        && data.updatedAt is timestamp;
     }
 
     // --- Collection: /admins/{adminId} ---
@@ -188,6 +231,54 @@ service cloud.firestore {
       allow update: if false;
 
       allow delete: if isValidId(submissionId) && isAdmin();
+    }
+
+    // --- Collection: /subjectSettings/{subjectId} ---
+    match /subjectSettings/{subjectId} {
+      allow get: if isValidSubjectId(subjectId) && isVerifiedUser();
+      allow list: if isVerifiedUser() && existing().subjectId in ['cntt40', 'inf201'];
+
+      allow create: if isValidSubjectId(subjectId)
+        && isAdmin()
+        && isValidSubjectSetting(incoming())
+        && incoming().subjectId == subjectId
+        && incoming().updatedBy == request.auth.token.email
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidSubjectId(subjectId)
+        && isAdmin()
+        && isValidSubjectSetting(incoming())
+        && incoming().subjectId == existing().subjectId
+        && incoming().updatedBy == request.auth.token.email
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['defaultMaxAttempts', 'allowUnlimited', 'updatedBy', 'updatedAt']);
+
+      allow delete: if isValidSubjectId(subjectId) && isAdmin();
+    }
+
+    // --- Collection: /attemptOverrides/{overrideId} ---
+    match /attemptOverrides/{overrideId} {
+      allow get: if isValidId(overrideId)
+        && (isAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid));
+      allow list: if isAdmin()
+        || (isVerifiedUser() && existing().userId == request.auth.uid);
+
+      allow create: if isValidId(overrideId)
+        && isAdmin()
+        && isValidAttemptOverride(incoming())
+        && incoming().updatedBy == request.auth.token.email
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(overrideId)
+        && isAdmin()
+        && isValidAttemptOverride(incoming())
+        && incoming().userId == existing().userId
+        && incoming().subjectId == existing().subjectId
+        && incoming().updatedBy == request.auth.token.email
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'fullName', 'studentCode', 'extraAttempts', 'unlockedUnlimited', 'updatedBy', 'updatedAt']);
+
+      allow delete: if isValidId(overrideId) && isAdmin();
     }
   }
 }

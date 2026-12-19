@@ -1,9 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Check, Clock, Grid3X3, Send, X } from 'lucide-react';
-import { lessonsMeta, questionsData } from '../data/questions';
+import { getSubjectMeta } from '../data/questions';
 import { formatTimer } from '../lib/validation';
+import { SubjectId } from '../types/quiz';
 
 interface QuizViewProps {
+  subjectId: SubjectId;
+  attemptNumber: number;
+  maxAttemptsLabel: string;
   studentName: string;
   studentCode: string;
   answers: number[];
@@ -14,6 +18,9 @@ interface QuizViewProps {
 }
 
 export function QuizView({
+  subjectId,
+  attemptNumber,
+  maxAttemptsLabel,
   studentName,
   studentCode,
   answers,
@@ -22,7 +29,8 @@ export function QuizView({
   onSelectAnswer,
   onRequestSubmit,
 }: QuizViewProps) {
-  const [selectedLesson, setSelectedLesson] = useState<string>('ALL');
+  const subject = getSubjectMeta(subjectId);
+  const [selectedGroup, setSelectedGroup] = useState<string>('ALL');
   const [showConfirm, setShowConfirm] = useState(false);
   const [showMobilePalette, setShowMobilePalette] = useState(false);
 
@@ -30,15 +38,15 @@ export function QuizView({
     () => answers.filter((a) => a >= 0 && a <= 3).length,
     [answers]
   );
-  const unansweredCount = questionsData.length - answeredCount;
-  const progressPercent = Math.round((answeredCount / questionsData.length) * 100);
+  const unansweredCount = subject.questions.length - answeredCount;
+  const progressPercent = Math.round((answeredCount / subject.questions.length) * 100);
 
   const visibleQuestions = useMemo(
     () =>
-      selectedLesson === 'ALL'
-        ? questionsData
-        : questionsData.filter((q) => q.lesson === selectedLesson),
-    [selectedLesson]
+      selectedGroup === 'ALL'
+        ? subject.questions
+        : subject.questions.filter((q) => q.groupCode === selectedGroup),
+    [selectedGroup, subject.questions]
   );
 
   const isLowTime = remainingSeconds <= 300 && remainingSeconds > 60;
@@ -51,7 +59,7 @@ export function QuizView({
       : 'text-slate-900 bg-slate-50 border-slate-200';
 
   const jumpToQuestion = (questionId: number) => {
-    setSelectedLesson('ALL');
+    setSelectedGroup('ALL');
     setShowMobilePalette(false);
     requestAnimationFrame(() => {
       const el = document.getElementById(`question-${questionId}`);
@@ -63,18 +71,20 @@ export function QuizView({
 
   return (
     <div className="min-h-[calc(100vh-56px)] pb-20">
-      {/* Compact Sticky Exam Bar (keeps total sticky height <= 15% on mobile) */}
+      {/* Compact Sticky Exam Bar */}
       <div className="sticky top-14 z-30 bg-white/95 backdrop-blur-sm border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-sm font-semibold text-slate-900 truncate">
+              <span className="font-mono text-xs text-[#0F4C81] mr-1.5">{subject.code}</span>
+              <span aria-hidden="true" className="text-slate-300 mr-1.5">·</span>
               {studentName}
               <span className="hidden sm:inline font-mono text-xs font-medium text-slate-500 ml-2">
                 {studentCode}
               </span>
             </p>
             <p className="text-xs text-slate-500 tabular-nums">
-              Đã làm {answeredCount}/{questionsData.length} câu ({progressPercent}%)
+              Lượt {attemptNumber}/{maxAttemptsLabel} · Đã làm {answeredCount}/{subject.questions.length} câu ({progressPercent}%)
             </p>
           </div>
 
@@ -108,7 +118,6 @@ export function QuizView({
             </button>
           </div>
         </div>
-        {/* Thin Progress Track */}
         <div className="h-[2px] w-full bg-slate-100">
           <div
             className="h-full bg-[#0F4C81] transition-[width] duration-200"
@@ -118,35 +127,36 @@ export function QuizView({
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6">
-        {/* Lesson Filter Segmented Controls */}
+        {/* Topic Filter Segmented Controls */}
         <div className="mb-6 flex items-center gap-1.5 overflow-x-auto pb-1">
           <button
             type="button"
-            onClick={() => setSelectedLesson('ALL')}
+            onClick={() => setSelectedGroup('ALL')}
             className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              selectedLesson === 'ALL'
+              selectedGroup === 'ALL'
                 ? 'bg-[#0F4C81] text-white'
                 : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
             }`}
           >
             Tất cả (50)
           </button>
-          {lessonsMeta.map((lesson) => {
-            const lessonDone = questionsData.filter(
-              (q) => q.lesson === lesson.code && answers[q.id - 1] >= 0
+          {subject.groups.map((group) => {
+            const done = subject.questions.filter(
+              (q) => q.groupCode === group.code && answers[q.id - 1] >= 0
             ).length;
             return (
               <button
-                key={lesson.code}
+                key={group.code}
                 type="button"
-                onClick={() => setSelectedLesson(lesson.code)}
+                onClick={() => setSelectedGroup(group.code)}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 tabular-nums cursor-pointer ${
-                  selectedLesson === lesson.code
+                  selectedGroup === group.code
                     ? 'bg-[#0F4C81] text-white'
                     : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
                 }`}
+                title={group.title}
               >
-                {lesson.code} ({lessonDone}/{lesson.count})
+                {group.code} ({done}/{group.count})
               </button>
             );
           })}
@@ -154,7 +164,6 @@ export function QuizView({
 
         {/* Main 2-Zone Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Question List */}
           <div className="lg:col-span-9 space-y-4">
             {visibleQuestions.map((q) => {
               const qIdx = q.id - 1;
@@ -172,7 +181,7 @@ export function QuizView({
                       Câu {q.id} · {q.lesson}
                     </p>
                     <p
-                      className={`text-xs font-medium ${
+                      className={`text-xs font-medium whitespace-nowrap shrink-0 ${
                         isAnswered ? 'text-[#0F4C81]' : 'text-slate-400'
                       }`}
                     >
@@ -219,12 +228,13 @@ export function QuizView({
               );
             })}
 
-            {/* Bottom Submit CTA */}
             <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <p className="text-sm font-semibold text-slate-900">Hoàn thành bài kiểm tra?</p>
+                <p className="text-sm font-semibold text-slate-900">
+                  Hoàn thành bài kiểm tra {subject.shortName}?
+                </p>
                 <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-                  Bạn đã trả lời {answeredCount}/{questionsData.length} câu hỏi.
+                  Bạn đã trả lời {answeredCount}/{subject.questions.length} câu hỏi.
                   {unansweredCount > 0 ? ` Còn ${unansweredCount} câu chưa chọn đáp án.` : ''}
                 </p>
               </div>
@@ -240,7 +250,6 @@ export function QuizView({
             </div>
           </div>
 
-          {/* Right Sticky Question Navigator Palette (Desktop) */}
           <aside className="hidden lg:block lg:col-span-3 sticky top-32 bg-white border border-slate-200 rounded-xl p-5">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-sm font-bold text-slate-900">Bảng câu hỏi</h2>
@@ -250,7 +259,7 @@ export function QuizView({
             </div>
 
             <div className="grid grid-cols-5 gap-2 mb-5">
-              {questionsData.map((q) => {
+              {subject.questions.map((q) => {
                 const isDone = answers[q.id - 1] >= 0;
                 return (
                   <button
@@ -306,7 +315,7 @@ export function QuizView({
           >
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-base font-bold text-slate-900">
-                Bảng câu hỏi ({answeredCount}/50)
+                Bảng câu hỏi {subject.code} ({answeredCount}/50)
               </h2>
               <button
                 type="button"
@@ -318,7 +327,7 @@ export function QuizView({
               </button>
             </div>
             <div className="grid grid-cols-5 sm:grid-cols-10 gap-2">
-              {questionsData.map((q) => {
+              {subject.questions.map((q) => {
                 const isDone = answers[q.id - 1] >= 0;
                 return (
                   <button
@@ -350,10 +359,11 @@ export function QuizView({
         >
           <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl p-6">
             <h2 id="submit-dialog-title" className="text-lg font-bold text-slate-900 mb-2">
-              Xác nhận nộp bài kiểm tra?
+              Xác nhận nộp bài {subject.shortName}?
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed mb-5 tabular-nums">
-              Bạn đã trả lời <strong className="text-slate-900">{answeredCount}/50</strong> câu hỏi
+              Lượt làm thứ <strong className="text-slate-900">{attemptNumber}</strong>. Bạn đã trả lời{' '}
+              <strong className="text-slate-900">{answeredCount}/50</strong> câu hỏi
               {unansweredCount > 0 ? (
                 <>
                   {' '}
