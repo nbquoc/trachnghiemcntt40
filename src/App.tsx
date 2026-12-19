@@ -25,12 +25,14 @@ import { DEFAULT_MAX_ATTEMPTS, getSubjectMeta, QUIZ_DURATION_SECONDS } from './d
 import {
   auth,
   AuthErrorDetail,
+  consumeGoogleRedirectResult,
   db,
   getReadableAuthError,
   handleFirestoreError,
   isAdminUser,
   OperationType,
   signInWithGoogle,
+  signInWithGoogleRedirect,
   testConnection,
 } from './lib/firebase';
 import {
@@ -211,6 +213,10 @@ function QuizApp() {
 
   useEffect(() => {
     void testConnection();
+    void consumeGoogleRedirectResult().catch((err) => {
+      console.error('Google redirect result failed:', err);
+      setAuthError(getReadableAuthError(err));
+    });
   }, []);
 
   const loadSubjectSettings = useCallback(async () => {
@@ -418,21 +424,36 @@ function QuizApp() {
     inf201: drafts.inf201 ? drafts.inf201.answers.filter((a) => a >= 0 && a <= 3).length : -1,
   };
 
-  const handleSignIn = async () => {
+  const handleSignIn = () => {
     if (signInGuardRef.current) return;
     signInGuardRef.current = true;
     setSigningIn(true);
     setAuthError(null);
     setProfileError(null);
-    try {
-      await signInWithGoogle();
-    } catch (err) {
-      console.error('Google Sign-In failed:', err);
+    // Call signInWithGoogle() synchronously inside the tap handler to preserve mobile gesture context.
+    signInWithGoogle()
+      .catch((err) => {
+        console.error('Google Sign-In failed:', err);
+        setAuthError(getReadableAuthError(err));
+      })
+      .finally(() => {
+        signInGuardRef.current = false;
+        setSigningIn(false);
+      });
+  };
+
+  const handleSignInRedirect = () => {
+    if (signInGuardRef.current) return;
+    signInGuardRef.current = true;
+    setSigningIn(true);
+    setAuthError(null);
+    setProfileError(null);
+    signInWithGoogleRedirect().catch((err) => {
+      console.error('Google Redirect Sign-In failed:', err);
       setAuthError(getReadableAuthError(err));
-    } finally {
       signInGuardRef.current = false;
       setSigningIn(false);
-    }
+    });
   };
 
   const handleSignOut = async () => {
@@ -849,6 +870,7 @@ function QuizApp() {
             profileError={profileError}
             savingProfile={savingProfile}
             onSignIn={handleSignIn}
+            onSignInRedirect={handleSignInRedirect}
             onStartQuiz={handleStartQuiz}
             onOpenAdmin={() => handleNavigate('admin')}
             onOpenHistory={() => handleNavigate('history')}

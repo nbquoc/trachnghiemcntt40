@@ -116,18 +116,18 @@ export function ResultView({
       )}
 
       {/* Score Summary Card */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 mb-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-slate-100">
-          <div>
+      <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-8 mb-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 pb-5 sm:pb-6 border-b border-slate-100">
+          <div className="min-w-0">
             <p className="text-xs font-medium text-slate-500 mb-1.5">
               {subject.name} ({subject.code}) · Lượt {submission.attemptNumber} ·{' '}
               {formatDateTimeVietnamese(submission.createdAtMs)}
               {submission.autoSubmitted ? ' · Tự động nộp khi hết giờ' : ''}
             </p>
-            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900">
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 break-words">
               {submission.fullName}
             </h1>
-            <p className="text-sm text-slate-600 mt-1">
+            <p className="text-sm text-slate-600 mt-1 break-all sm:break-normal">
               MSSV:{' '}
               <span className="font-mono font-semibold text-slate-900">
                 {submission.studentCode}
@@ -139,7 +139,7 @@ export function ResultView({
             </p>
           </div>
 
-          <div className="flex items-end gap-5">
+          <div className="flex flex-wrap items-end gap-4 sm:gap-5">
             <div>
               <p className="text-xs font-medium text-slate-500 mb-1">Tổng điểm</p>
               <p className="font-mono text-4xl sm:text-5xl font-bold text-[#0F4C81] tabular-nums leading-none">
@@ -199,7 +199,7 @@ export function ResultView({
       </section>
 
       {/* Topic Accuracy Chart */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 mb-8">
+      <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 mb-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
           <h2 className="font-display text-base sm:text-lg font-bold text-slate-900">
             Mức độ nắm kiến thức môn {subject.shortName}
@@ -208,7 +208,7 @@ export function ResultView({
             Tỷ lệ trả lời đúng (%) theo {subject.lessonSummary}
           </p>
         </div>
-        <div className="h-[240px] w-full">
+        <div className="h-[210px] sm:h-[240px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={lessonStats} margin={{ top: 8, right: 16, left: -12, bottom: 4 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
@@ -262,7 +262,7 @@ export function ResultView({
           <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900">
             Chi tiết đáp án và giải thích
           </h2>
-          <div className="inline-flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg self-start">
+          <div className="inline-flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg self-start max-w-full overflow-x-auto">
             <button
               type="button"
               onClick={() => setFilter('all')}
@@ -375,9 +375,9 @@ export function ResultView({
                           key={optIdx}
                           className={`px-4 py-3 rounded-lg border text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${rowClass}`}
                         >
-                          <div className="flex items-start gap-2.5">
+                          <div className="flex items-start gap-2.5 min-w-0">
                             {icon}
-                            <span>{opt}</span>
+                            <span className="min-w-0 break-words">{opt}</span>
                           </div>
                           {tag && (
                             <span
