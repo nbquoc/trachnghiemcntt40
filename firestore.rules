@@ -1,0 +1,193 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'quocnb3@fpt.edu.vn'
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints (synchronized verbatim with firebase-blueprint.json) ---
+    function isValidUserProfile(data) {
+      return data is map
+        && data.keys().hasAll(['ownerId', 'email', 'fullName', 'studentCode', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'email', 'fullName', 'studentCode', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 120
+        && data.fullName is string
+        && data.fullName.size() >= 2
+        && data.fullName.size() <= 100
+        && data.studentCode is string
+        && data.studentCode.size() >= 3
+        && data.studentCode.size() <= 30
+        && data.studentCode.matches('^[a-zA-Z0-9_\\-\\.]+$')
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuizSubmission(data) {
+      return data is map
+        && data.keys().hasAll([
+          'userId',
+          'email',
+          'fullName',
+          'studentCode',
+          'answers',
+          'totalQuestions',
+          'correctCount',
+          'wrongCount',
+          'unansweredCount',
+          'score10',
+          'accuracyPercent',
+          'durationSeconds',
+          'autoSubmitted',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'email',
+          'fullName',
+          'studentCode',
+          'answers',
+          'totalQuestions',
+          'correctCount',
+          'wrongCount',
+          'unansweredCount',
+          'score10',
+          'accuracyPercent',
+          'durationSeconds',
+          'autoSubmitted',
+          'createdAt'
+        ])
+        && data.userId is string
+        && data.userId.size() >= 1
+        && data.userId.size() <= 128
+        && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 120
+        && data.fullName is string
+        && data.fullName.size() >= 2
+        && data.fullName.size() <= 100
+        && data.studentCode is string
+        && data.studentCode.size() >= 3
+        && data.studentCode.size() <= 30
+        && data.studentCode.matches('^[a-zA-Z0-9_\\-\\.]+$')
+        && data.answers is list
+        && data.answers.size() == 50
+        && data.answers[0] is int
+        && data.answers[0] >= -1 && data.answers[0] <= 3
+        && data.answers[49] is int
+        && data.answers[49] >= -1 && data.answers[49] <= 3
+        && data.totalQuestions is int
+        && data.totalQuestions == 50
+        && data.correctCount is int
+        && data.correctCount >= 0 && data.correctCount <= 50
+        && data.wrongCount is int
+        && data.wrongCount >= 0 && data.wrongCount <= 50
+        && data.unansweredCount is int
+        && data.unansweredCount >= 0 && data.unansweredCount <= 50
+        && (data.correctCount + data.wrongCount + data.unansweredCount == 50)
+        && (data.score10 is int || data.score10 is float)
+        && data.score10 >= 0 && data.score10 <= 10
+        && (data.accuracyPercent is int || data.accuracyPercent is float)
+        && data.accuracyPercent >= 0 && data.accuracyPercent <= 100
+        && data.durationSeconds is int
+        && data.durationSeconds >= 0 && data.durationSeconds <= 2700
+        && data.autoSubmitted is bool
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection: /admins/{adminId} ---
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isAdmin();
+      allow list, create, update, delete: if false;
+    }
+
+    // --- Collection: /users/{userId} ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isVerifiedUser() && existing().ownerId == request.auth.uid);
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'studentCode', 'photoURL', 'updatedAt']))
+          || isAdmin()
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // --- Collection: /submissions/{submissionId} ---
+    match /submissions/{submissionId} {
+      allow get: if isValidId(submissionId)
+        && (isAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid));
+
+      allow list: if isAdmin()
+        || (isVerifiedUser() && existing().userId == request.auth.uid);
+
+      allow create: if isValidId(submissionId)
+        && isVerifiedUser()
+        && isValidQuizSubmission(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time;
+
+      // Submissions are immutable once submitted; only admin may delete
+      allow update: if false;
+
+      allow delete: if isValidId(submissionId) && isAdmin();
+    }
+  }
+}

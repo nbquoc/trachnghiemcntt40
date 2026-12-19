@@ -1,0 +1,178 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Student profile information linked to their Firebase Auth account (PII isolated per owner and admin).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the student.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google account email address.",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Student full name in Vietnamese.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "studentCode": {
+          "type": "string",
+          "description": "University student ID code (MSSV).",
+          "minLength": 3,
+          "maxLength": 30,
+          "pattern": "^[a-zA-Z0-9_\\-\\.]+$"
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Google account avatar URL.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": ["ownerId", "email", "fullName", "studentCode", "createdAt", "updatedAt"]
+    },
+    "QuizSubmission": {
+      "title": "QuizSubmission",
+      "description": "Immutable record of a student's completed 50-question CNTT 4.0 quiz attempt.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the student who submitted.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google email of the student.",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Student full name at the time of submission.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "studentCode": {
+          "type": "string",
+          "description": "Student ID code (MSSV) at the time of submission.",
+          "minLength": 3,
+          "maxLength": 30,
+          "pattern": "^[a-zA-Z0-9_\\-\\.]+$"
+        },
+        "answers": {
+          "type": "array",
+          "description": "List of exactly 50 integers representing selected option indexes (0-3) or -1 if unanswered."
+        },
+        "totalQuestions": {
+          "type": "integer",
+          "description": "Total number of questions in the exam (always 50)."
+        },
+        "correctCount": {
+          "type": "integer",
+          "description": "Number of correct answers (0-50)."
+        },
+        "wrongCount": {
+          "type": "integer",
+          "description": "Number of wrong answers (0-50)."
+        },
+        "unansweredCount": {
+          "type": "integer",
+          "description": "Number of unanswered questions (0-50)."
+        },
+        "score10": {
+          "type": "number",
+          "description": "Exam score scaled to 10.0."
+        },
+        "accuracyPercent": {
+          "type": "number",
+          "description": "Percentage of correct answers (0-100)."
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "description": "Time spent taking the exam in seconds (0-2700)."
+        },
+        "autoSubmitted": {
+          "type": "boolean",
+          "description": "True if submitted automatically when the 45-minute timer expired."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the quiz was submitted."
+        }
+      },
+      "required": [
+        "userId",
+        "email",
+        "fullName",
+        "studentCode",
+        "answers",
+        "totalQuestions",
+        "correctCount",
+        "wrongCount",
+        "unansweredCount",
+        "score10",
+        "accuracyPercent",
+        "durationSeconds",
+        "autoSubmitted",
+        "createdAt"
+      ]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Optional trusted admin marker document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120
+        }
+      },
+      "required": ["uid", "email"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private student profiles storing full name, MSSV, and email. Readable and writable strictly by owner or admin."
+    },
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/QuizSubmission" },
+      "description": "Completed 50-question quiz attempts. Students can create their own and read only their own. Admin (quocnb3@fpt.edu.vn) can list, read, and delete all submissions."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Trusted administrator directory readable by admins only."
+    }
+  }
+}

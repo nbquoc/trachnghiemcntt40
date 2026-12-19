@@ -1,0 +1,6 @@
+{
+  "name": "CNTT 4.0 — Kiểm tra trắc nghiệm",
+  "description": "Trang web làm bài kiểm tra trắc nghiệm trực tuyến 50 câu môn CNTT 4.0 (8 bài học), chấm điểm kèm giải thích chi tiết và bảng quản trị giảng viên.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
