@@ -1,7 +1,8 @@
 import { FormEvent, useState } from 'react';
 import { User } from 'firebase/auth';
-import { AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react';
+import { AlertCircle, ArrowRight, ExternalLink, Loader2, ShieldCheck } from 'lucide-react';
 import { lessonsMeta } from '../data/questions';
+import { AuthErrorDetail } from '../lib/firebase';
 import { FIELD_LIMITS, validateStudentProfile } from '../lib/validation';
 import { UserProfile } from '../types/quiz';
 
@@ -14,7 +15,9 @@ interface HomeViewProps {
   hasDraft: boolean;
   draftAnsweredCount: number;
   authLoading: boolean;
-  authError: string | null;
+  signingIn: boolean;
+  authError: AuthErrorDetail | null;
+  profileError: string | null;
   savingProfile: boolean;
   onSignIn: () => void;
   onStartQuiz: (fullName: string, studentCode: string, resumeDraft: boolean) => Promise<void>;
@@ -28,7 +31,9 @@ export function HomeView({
   hasDraft,
   draftAnsweredCount,
   authLoading,
+  signingIn,
   authError,
+  profileError,
   savingProfile,
   onSignIn,
   onStartQuiz,
@@ -95,37 +100,65 @@ export function HomeView({
                 {authError && (
                   <div
                     role="alert"
-                    className="mb-4 flex items-start gap-2.5 p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm"
+                    className="mb-4 p-3.5 rounded-lg bg-red-50 border border-red-200 text-red-900 text-sm space-y-2.5"
                   >
-                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                    <span>{authError}</span>
+                    <div className="flex items-start gap-2.5">
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-700" />
+                      <div className="space-y-1 min-w-0">
+                        <p className="leading-relaxed">{authError.message}</p>
+                        <p className="font-mono text-[11px] text-red-700">
+                          Mã lỗi: {authError.code}
+                        </p>
+                      </div>
+                    </div>
+                    {authError.showOpenInNewTab && (
+                      <a
+                        href={typeof window !== 'undefined' ? window.location.href : '#'}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-900 bg-white border border-red-300 rounded-md hover:bg-red-100/60 transition-colors"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Mở trang trong tab mới để đăng nhập</span>
+                      </a>
+                    )}
                   </div>
                 )}
 
                 <button
                   type="button"
+                  disabled={signingIn}
                   onClick={onSignIn}
-                  className="w-full min-h-[46px] inline-flex items-center justify-center gap-3 px-5 py-3 bg-[#0F4C81] text-white text-sm font-semibold rounded-lg hover:bg-[#0B3A63] transition-colors cursor-pointer"
+                  className="w-full min-h-[46px] inline-flex items-center justify-center gap-3 px-5 py-3 bg-[#0F4C81] text-white text-sm font-semibold rounded-lg hover:bg-[#0B3A63] disabled:opacity-70 transition-colors cursor-pointer"
                 >
-                  <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      fill="#FFFFFF"
-                      d="M21.8 12.23c0-.68-.06-1.36-.18-2.02H12v3.83h5.5a4.7 4.7 0 0 1-2.04 3.08v2.56h3.3c1.93-1.78 3.04-4.4 3.04-7.45z"
-                    />
-                    <path
-                      fill="#E2E8F0"
-                      d="M12 22c2.76 0 5.07-.91 6.76-2.47l-3.3-2.56c-.91.61-2.08.97-3.46.97-2.66 0-4.91-1.79-5.72-4.2H2.87v2.64A10.2 10.2 0 0 0 12 22z"
-                    />
-                    <path
-                      fill="#CBD5E1"
-                      d="M6.28 13.74a6.12 6.12 0 0 1 0-3.9V7.2H2.87a10.2 10.2 0 0 0 0 9.18l3.41-2.64z"
-                    />
-                    <path
-                      fill="#F8FAFC"
-                      d="M12 5.64c1.5 0 2.85.52 3.91 1.53l2.93-2.93C17.06 2.58 14.75 1.6 12 1.6A10.2 10.2 0 0 0 2.87 7.2l3.41 2.64c.81-2.41 3.06-4.2 5.72-4.2z"
-                    />
-                  </svg>
-                  <span>Đăng nhập bằng Google</span>
+                  {signingIn ? (
+                    <>
+                      <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
+                      <span>Đang mở cửa sổ đăng nhập Google...</span>
+                    </>
+                  ) : (
+                    <>
+                      <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                          fill="#FFFFFF"
+                          d="M21.8 12.23c0-.68-.06-1.36-.18-2.02H12v3.83h5.5a4.7 4.7 0 0 1-2.04 3.08v2.56h3.3c1.93-1.78 3.04-4.4 3.04-7.45z"
+                        />
+                        <path
+                          fill="#E2E8F0"
+                          d="M12 22c2.76 0 5.07-.91 6.76-2.47l-3.3-2.56c-.91.61-2.08.97-3.46.97-2.66 0-4.91-1.79-5.72-4.2H2.87v2.64A10.2 10.2 0 0 0 12 22z"
+                        />
+                        <path
+                          fill="#CBD5E1"
+                          d="M6.28 13.74a6.12 6.12 0 0 1 0-3.9V7.2H2.87a10.2 10.2 0 0 0 0 9.18l3.41-2.64z"
+                        />
+                        <path
+                          fill="#F8FAFC"
+                          d="M12 5.64c1.5 0 2.85.52 3.91 1.53l2.93-2.93C17.06 2.58 14.75 1.6 12 1.6A10.2 10.2 0 0 0 2.87 7.2l3.41 2.64c.81-2.41 3.06-4.2 5.72-4.2z"
+                        />
+                      </svg>
+                      <span>Đăng nhập bằng Google</span>
+                    </>
+                  )}
                 </button>
               </div>
             ) : (
@@ -184,13 +217,13 @@ export function HomeView({
                   </div>
                 </div>
 
-                {formError && (
+                {(formError || profileError) && (
                   <div
                     role="alert"
                     className="flex items-start gap-2 p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm"
                   >
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                    <span>{formError}</span>
+                    <span>{formError || profileError}</span>
                   </div>
                 )}
 

@@ -7,6 +7,7 @@ interface NavbarProps {
   isAdmin: boolean;
   isQuizActive: boolean;
   authLoading: boolean;
+  signingIn?: boolean;
   onNavigate: (view: AppView) => void;
   onSignIn: () => void;
   onSignOut: () => void;
@@ -18,6 +19,7 @@ export function Navbar({
   isAdmin,
   isQuizActive,
   authLoading,
+  signingIn = false,
   onNavigate,
   onSignIn,
   onSignOut,
@@ -94,10 +96,11 @@ export function Navbar({
           ) : (
             <button
               type="button"
+              disabled={signingIn}
               onClick={onSignIn}
-              className="px-4 py-2 text-xs font-semibold text-white bg-[#0F4C81] rounded-lg hover:bg-[#0B3A63] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-4 py-2 text-xs font-semibold text-white bg-[#0F4C81] rounded-lg hover:bg-[#0B3A63] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Đăng nhập
+              {signingIn ? 'Đang đăng nhập...' : 'Đăng nhập'}
             </button>
           )}
         </div>

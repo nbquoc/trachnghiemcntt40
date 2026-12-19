@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
+import { onAuthStateChanged, signOut, User } from 'firebase/auth';
 import {
   collection,
   deleteDoc,
@@ -24,11 +24,13 @@ import { ResultView } from './components/ResultView';
 import { questionsData, QUIZ_DURATION_SECONDS } from './data/questions';
 import {
   auth,
+  AuthErrorDetail,
   db,
-  googleProvider,
+  getReadableAuthError,
   handleFirestoreError,
   isAdminUser,
   OperationType,
+  signInWithGoogle,
   testConnection,
 } from './lib/firebase';
 import { FIELD_LIMITS, gradeQuiz, normalizeAnswersList } from './lib/validation';
@@ -123,8 +125,11 @@ function QuizApp() {
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [authError, setAuthError] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<AuthErrorDetail | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
+  const signInGuardRef = useRef(false);
 
   const [view, setView] = useState<AppView>('home');
   const [activeStudent, setActiveStudent] = useState({ fullName: '', studentCode: '' });
@@ -249,18 +254,19 @@ function QuizApp() {
   }, [user, isAdmin]);
 
   const handleSignIn = async () => {
+    if (signInGuardRef.current) return;
+    signInGuardRef.current = true;
+    setSigningIn(true);
     setAuthError(null);
+    setProfileError(null);
     try {
-      await signInWithPopup(auth, googleProvider);
+      await signInWithGoogle();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      if (msg.includes('popup-closed-by-user')) {
-        setAuthError('Cửa sổ đăng nhập đã đóng. Vui lòng thử lại.');
-      } else if (msg.includes('popup-blocked')) {
-        setAuthError('Trình duyệt đã chặn cửa sổ bật lên. Vui lòng cho phép popup để đăng nhập Google.');
-      } else {
-        setAuthError('Đăng nhập Google không thành công. Vui lòng thử lại.');
-      }
+      console.error('Google Sign-In failed:', err);
+      setAuthError(getReadableAuthError(err));
+    } finally {
+      signInGuardRef.current = false;
+      setSigningIn(false);
     }
   };
 
@@ -271,6 +277,7 @@ function QuizApp() {
   const handleStartQuiz = async (fullName: string, studentCode: string, resumeDraft: boolean) => {
     if (!user || !user.email) return;
     setSavingProfile(true);
+    setProfileError(null);
     setSaveWarning(null);
     const userPath = 'users';
 
@@ -312,7 +319,12 @@ function QuizApp() {
         photoURL: safePhoto,
       });
     } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, `${userPath}/${user.uid}`);
+      console.error('Failed to save user profile:', err);
+      setProfileError(
+        'Không thể lưu thông tin sinh viên lên hệ thống. Vui lòng kiểm tra kết nối và thử lại.'
+      );
+      setSavingProfile(false);
+      return;
     } finally {
       setSavingProfile(false);
     }
@@ -496,6 +508,7 @@ function QuizApp() {
         isAdmin={isAdmin}
         isQuizActive={isQuizActive}
         authLoading={!authReady}
+        signingIn={signingIn}
         onNavigate={handleNavigate}
         onSignIn={handleSignIn}
         onSignOut={handleSignOut}
@@ -510,7 +523,9 @@ function QuizApp() {
             hasDraft={Boolean(savedDraft)}
             draftAnsweredCount={draftAnsweredCount}
             authLoading={!authReady}
+            signingIn={signingIn}
             authError={authError}
+            profileError={profileError}
             savingProfile={savingProfile}
             onSignIn={handleSignIn}
             onStartQuiz={handleStartQuiz}
