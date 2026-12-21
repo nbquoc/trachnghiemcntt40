@@ -167,6 +167,10 @@
           "type": "boolean",
           "description": "When true, all students can retake this subject without limit."
         },
+        "isOpen": {
+          "type": "boolean",
+          "description": "When true, students can start/submit this exam. Defaults to false (locked) for final exam codes (cntt40_final*) and true for practice banks."
+        },
         "updatedBy": {
           "type": "string",
           "format": "email",

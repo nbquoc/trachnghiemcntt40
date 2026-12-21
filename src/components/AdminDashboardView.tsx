@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   Download,
   Eye,
+  Lock,
   Minus,
   Plus,
   RefreshCw,
@@ -22,7 +23,12 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { DEFAULT_MAX_ATTEMPTS, getSubjectMeta, SUBJECTS } from '../data/questions';
+import {
+  DEFAULT_MAX_ATTEMPTS,
+  FINAL_CNTT40_SUBJECT_IDS,
+  getSubjectMeta,
+  SUBJECTS,
+} from '../data/questions';
 import { ADMIN_EMAIL } from '../lib/firebase';
 import {
   computeAttemptQuota,
@@ -55,8 +61,11 @@ interface AdminDashboardViewProps {
   onSaveSubjectSetting: (
     subjectId: SubjectId,
     defaultMaxAttempts: number,
-    allowUnlimited: boolean
+    allowUnlimited: boolean,
+    isOpen?: boolean
   ) => Promise<void>;
+  onToggleExamOpen: (subjectId: SubjectId, isOpen: boolean) => Promise<void>;
+  onBulkToggleFinalExams: (isOpen: boolean) => Promise<void>;
   onUpdateAttemptOverride: (
     target: {
       userId: string;
@@ -80,6 +89,8 @@ export function AdminDashboardView({
   onViewSubmission,
   onDeleteSubmission,
   onSaveSubjectSetting,
+  onToggleExamOpen,
+  onBulkToggleFinalExams,
   onUpdateAttemptOverride,
 }: AdminDashboardViewProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>('stats');
@@ -90,29 +101,35 @@ export function AdminDashboardView({
   const [confirmDelete, setConfirmDelete] = useState<QuizSubmission | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  // Local draft controls for per-subject default limits
+  // Local draft controls for per-subject default limits & lock state
   const buildDraftSettings = () => {
-    const next = {} as Record<SubjectId, { defaultMaxAttempts: number; allowUnlimited: boolean }>;
+    const next = {} as Record<
+      SubjectId,
+      { defaultMaxAttempts: number; allowUnlimited: boolean; isOpen: boolean }
+    >;
     for (const s of SUBJECTS) {
       next[s.id] = {
         defaultMaxAttempts: subjectSettings[s.id]?.defaultMaxAttempts ?? DEFAULT_MAX_ATTEMPTS,
         allowUnlimited: Boolean(subjectSettings[s.id]?.allowUnlimited),
+        isOpen: Boolean(subjectSettings[s.id]?.isOpen),
       };
     }
     return next;
   };
   const [draftSettings, setDraftSettings] = useState<
-    Record<SubjectId, { defaultMaxAttempts: number; allowUnlimited: boolean }>
+    Record<SubjectId, { defaultMaxAttempts: number; allowUnlimited: boolean; isOpen: boolean }>
   >(buildDraftSettings);
   const [syncedSettingsKey, setSyncedSettingsKey] = useState('');
   const nextSettingsKey = SUBJECTS.map(
     (s) =>
-      `${subjectSettings[s.id]?.defaultMaxAttempts}-${subjectSettings[s.id]?.allowUnlimited}`
+      `${subjectSettings[s.id]?.defaultMaxAttempts}-${subjectSettings[s.id]?.allowUnlimited}-${subjectSettings[s.id]?.isOpen}`
   ).join('|');
   if (nextSettingsKey !== syncedSettingsKey) {
     setSyncedSettingsKey(nextSettingsKey);
     setDraftSettings(buildDraftSettings());
   }
+
+  const [busyToggleId, setBusyToggleId] = useState<SubjectId | 'bulk' | null>(null);
 
   const [savingSubject, setSavingSubject] = useState<SubjectId | null>(null);
   const [busyOverrideKey, setBusyOverrideKey] = useState<string | null>(null);
@@ -337,16 +354,48 @@ export function AdminDashboardView({
       await onSaveSubjectSetting(
         subjectId,
         draft.defaultMaxAttempts,
-        draft.allowUnlimited
+        draft.allowUnlimited,
+        draft.isOpen
       );
       const subj = getSubjectMeta(subjectId);
       setActionNotice(
-        draft.allowUnlimited
-          ? `Đã mở không giới hạn số lần làm bài cho môn ${subj.shortName}.`
-          : `Đã cập nhật giới hạn mặc định môn ${subj.shortName}: ${draft.defaultMaxAttempts} lần/sinh viên.`
+        `Đã lưu cài đặt ${subj.shortName}: ${draft.isOpen ? 'Đang mở' : 'Đang khóa'} · ${
+          draft.allowUnlimited ? 'Không giới hạn lượt' : `Tối đa ${draft.defaultMaxAttempts} lần`
+        }.`
       );
     } finally {
       setSavingSubject(null);
+    }
+  };
+
+  const handleQuickToggle = async (subjectId: SubjectId, nextOpen: boolean) => {
+    setBusyToggleId(subjectId);
+    setActionNotice(null);
+    try {
+      await onToggleExamOpen(subjectId, nextOpen);
+      const subj = getSubjectMeta(subjectId);
+      setActionNotice(
+        nextOpen
+          ? `Đã MỞ ${subj.shortName} — sinh viên có thể vào thi ngay.`
+          : `Đã KHÓA ${subj.shortName} — sinh viên không thể vào thi hoặc xem đáp án.`
+      );
+    } finally {
+      setBusyToggleId(null);
+    }
+  };
+
+  const handleBulkToggle = async (nextOpen: boolean) => {
+    setBusyToggleId('bulk');
+    setActionNotice(null);
+    try {
+      await onBulkToggleFinalExams(nextOpen);
+      setActionNotice(
+        nextOpen
+          ? 'Đã MỞ toàn bộ 4 mã đề thi CNTT 4.0 — sinh viên có thể vào thi ngay.'
+          : 'Đã KHÓA toàn bộ 4 mã đề thi CNTT 4.0 — chặn truy cập và ẩn đáp án để chống lộ đề.'
+      );
+    } finally {
+      setBusyToggleId(null);
     }
   };
 
@@ -426,6 +475,98 @@ export function AdminDashboardView({
           )}
         </div>
       </div>
+
+      {/* Prominent Exam Room Open/Lock Control Panel */}
+      {(() => {
+        const finalSubjects = SUBJECTS.filter((s) => FINAL_CNTT40_SUBJECT_IDS.includes(s.id));
+        const openCount = finalSubjects.filter((s) => subjectSettings[s.id]?.isOpen).length;
+        return (
+          <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 mb-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 className="text-sm sm:text-base font-bold text-slate-900">
+                  Mở / Khóa đề thi kết thúc CNTT 4.0
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+                  {openCount === 0
+                    ? 'Tất cả 4 mã đề đang khóa — sinh viên không thể xem đề hoặc làm bài.'
+                    : `Đang mở ${openCount}/${finalSubjects.length} mã đề — thay đổi áp dụng ngay lập tức cho sinh viên.`}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={busyToggleId !== null || openCount === finalSubjects.length}
+                  onClick={() => void handleBulkToggle(true)}
+                  className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 disabled:opacity-45 transition-colors cursor-pointer"
+                >
+                  <Unlock className="w-3.5 h-3.5" />
+                  <span>Mở cả 4 đề</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={busyToggleId !== null || openCount === 0}
+                  onClick={() => void handleBulkToggle(false)}
+                  className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-slate-800 bg-slate-100 border border-slate-300 rounded-lg hover:bg-slate-200 disabled:opacity-45 transition-colors cursor-pointer"
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  <span>Khóa cả 4 đề</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {finalSubjects.map((subj) => {
+                const isOpen = Boolean(subjectSettings[subj.id]?.isOpen);
+                const isBusy = busyToggleId === subj.id || busyToggleId === 'bulk';
+                return (
+                  <div
+                    key={subj.id}
+                    className={`rounded-lg border p-3.5 flex items-center justify-between gap-3 transition-colors ${
+                      isOpen
+                        ? 'bg-emerald-50/60 border-emerald-200'
+                        : 'bg-slate-50 border-slate-200'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="font-mono text-xs font-bold text-slate-900">{subj.code}</p>
+                      <p
+                        className={`text-xs font-semibold mt-0.5 inline-flex items-center gap-1 ${
+                          isOpen ? 'text-emerald-800' : 'text-slate-600'
+                        }`}
+                      >
+                        {isOpen ? (
+                          <>
+                            <Unlock className="w-3 h-3 shrink-0" />
+                            <span>Đang mở thi</span>
+                          </>
+                        ) : (
+                          <>
+                            <Lock className="w-3 h-3 shrink-0" />
+                            <span>Đang khóa</span>
+                          </>
+                        )}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => void handleQuickToggle(subj.id, !isOpen)}
+                      className={`min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 disabled:opacity-50 cursor-pointer ${
+                        isOpen
+                          ? 'bg-white text-slate-800 border border-slate-300 hover:bg-slate-100'
+                          : 'bg-[#0F4C81] text-white hover:bg-[#0B3A63]'
+                      }`}
+                    >
+                      {isBusy ? 'Đang lưu...' : isOpen ? 'Khóa đề' : 'Mở đề'}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })()}
 
       {/* Primary View Switcher & Subject Filter */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
@@ -516,8 +657,14 @@ export function AdminDashboardView({
                 >
                   <div className="flex items-start justify-between gap-3 mb-4">
                     <div>
-                      <p className="font-mono text-xs font-semibold text-[#0F4C81]">
-                        {item.subject.code}
+                      <p className="font-mono text-xs font-semibold text-[#0F4C81] inline-flex items-center gap-1.5">
+                        <span>{item.subject.code}</span>
+                        {!subjectSettings[item.subject.id]?.isOpen && (
+                          <span className="inline-flex items-center gap-0.5 text-[11px] font-sans font-semibold text-slate-500">
+                            <Lock className="w-3 h-3" />
+                            Khóa
+                          </span>
+                        )}
                       </p>
                       <h2 className="text-base font-bold text-slate-900 mt-0.5">
                         {item.subject.name}
@@ -962,6 +1109,33 @@ export function AdminDashboardView({
                       </button>
                     </div>
                   </div>
+
+                  <label className="flex items-center justify-between gap-3 cursor-pointer pb-3 border-b border-slate-100">
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900">
+                        Cho phép sinh viên vào làm bài
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {draft.isOpen
+                          ? 'Đang mở cho sinh viên làm bài'
+                          : 'Đang khóa để chống lộ đề'}
+                      </p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={draft.isOpen}
+                      onChange={(e) =>
+                        setDraftSettings((prev) => ({
+                          ...prev,
+                          [subj.id]: {
+                            ...prev[subj.id],
+                            isOpen: e.target.checked,
+                          },
+                        }))
+                      }
+                      className="w-5 h-5 accent-emerald-700 rounded cursor-pointer"
+                    />
+                  </label>
 
                   <label className="flex items-center justify-between gap-3 cursor-pointer">
                     <div>

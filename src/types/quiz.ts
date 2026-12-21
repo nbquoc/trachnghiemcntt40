@@ -69,6 +69,7 @@ export interface SubjectSetting {
   subjectId: SubjectId;
   defaultMaxAttempts: number;
   allowUnlimited: boolean;
+  isOpen: boolean;
   updatedBy?: string;
   updatedAtMs?: number;
 }

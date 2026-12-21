@@ -7,6 +7,7 @@ import {
   getDoc,
   getDocs,
   limit,
+  onSnapshot,
   query,
   serverTimestamp,
   setDoc,
@@ -23,6 +24,7 @@ import { QuizView } from './components/QuizView';
 import { ResultView } from './components/ResultView';
 import {
   DEFAULT_MAX_ATTEMPTS,
+  FINAL_CNTT40_SUBJECT_IDS,
   getSubjectMeta,
   parseSubjectId,
   QUIZ_DURATION_SECONDS,
@@ -68,6 +70,10 @@ interface LocalQuizDraft {
   studentCode: string;
 }
 
+function getDefaultIsOpen(subjectId: SubjectId): boolean {
+  return !FINAL_CNTT40_SUBJECT_IDS.includes(subjectId);
+}
+
 function buildDefaultSettings(): Record<SubjectId, SubjectSetting> {
   const out = {} as Record<SubjectId, SubjectSetting>;
   for (const s of SUBJECTS) {
@@ -75,9 +81,30 @@ function buildDefaultSettings(): Record<SubjectId, SubjectSetting> {
       subjectId: s.id,
       defaultMaxAttempts: DEFAULT_MAX_ATTEMPTS,
       allowUnlimited: false,
+      isOpen: getDefaultIsOpen(s.id),
     };
   }
   return out;
+}
+
+function parseSubjectSettingDoc(
+  sid: SubjectId,
+  data: Record<string, unknown>
+): SubjectSetting {
+  return {
+    subjectId: sid,
+    defaultMaxAttempts: Math.min(
+      FIELD_LIMITS.maxDefaultAttempts,
+      Math.max(
+        FIELD_LIMITS.minDefaultAttempts,
+        Number(data.defaultMaxAttempts) || DEFAULT_MAX_ATTEMPTS
+      )
+    ),
+    allowUnlimited: Boolean(data.allowUnlimited),
+    isOpen: typeof data.isOpen === 'boolean' ? data.isOpen : getDefaultIsOpen(sid),
+    updatedBy: typeof data.updatedBy === 'string' ? data.updatedBy : undefined,
+    updatedAtMs: data.updatedAt ? parseTimestampMs(data.updatedAt) : undefined,
+  };
 }
 
 function buildEmptyRecord<T>(value: T): Record<SubjectId, T> {
@@ -258,26 +285,42 @@ function QuizApp() {
         if (!snap.exists()) continue;
         if (!(snap.id in SUBJECT_MAP)) continue;
         const sid = snap.id as SubjectId;
-        const data = snap.data();
-        next[sid] = {
-          subjectId: sid,
-          defaultMaxAttempts: Math.min(
-            FIELD_LIMITS.maxDefaultAttempts,
-            Math.max(
-              FIELD_LIMITS.minDefaultAttempts,
-              Number(data.defaultMaxAttempts) || DEFAULT_MAX_ATTEMPTS
-            )
-          ),
-          allowUnlimited: Boolean(data.allowUnlimited),
-          updatedBy: typeof data.updatedBy === 'string' ? data.updatedBy : undefined,
-          updatedAtMs: data.updatedAt ? parseTimestampMs(data.updatedAt) : undefined,
-        };
+        next[sid] = parseSubjectSettingDoc(sid, snap.data() as Record<string, unknown>);
       }
       setSubjectSettings(next);
     } catch (err) {
       console.warn('Unable to load subjectSettings:', err);
     }
   }, []);
+
+  // Keep exam open/lock state synced live for all signed-in users
+  useEffect(() => {
+    if (!user) return;
+    const unsubs = SUBJECTS.map((s) =>
+      onSnapshot(
+        doc(db, 'subjectSettings', s.id),
+        (snap) => {
+          setSubjectSettings((prev) => {
+            const nextVal = snap.exists()
+              ? parseSubjectSettingDoc(s.id, snap.data() as Record<string, unknown>)
+              : {
+                  subjectId: s.id,
+                  defaultMaxAttempts: DEFAULT_MAX_ATTEMPTS,
+                  allowUnlimited: false,
+                  isOpen: getDefaultIsOpen(s.id),
+                };
+            return { ...prev, [s.id]: nextVal };
+          });
+        },
+        (err) => {
+          console.warn(`Unable to subscribe subjectSettings/${s.id}:`, err);
+        }
+      )
+    );
+    return () => {
+      unsubs.forEach((unsub) => unsub());
+    };
+  }, [user]);
 
   const loadMyOverrides = useCallback(async (uid: string) => {
     try {
@@ -493,6 +536,14 @@ function QuizApp() {
     if (!user || !user.email) return;
     const quota = quotasBySubject[subjectId];
     const subjectDraft = drafts[subjectId];
+    const isSubjectOpen = subjectSettings[subjectId]?.isOpen ?? getDefaultIsOpen(subjectId);
+
+    if (!isAdmin && !isSubjectOpen) {
+      setProfileError(
+        `Đề ${getSubjectMeta(subjectId).shortName} hiện đang khóa để bảo mật. Vui lòng chờ giảng viên mở đề khi đến giờ thi.`
+      );
+      return;
+    }
 
     if (!resumeDraft && !quota.canStart) {
       setProfileError(
@@ -684,8 +735,11 @@ function QuizApp() {
         });
         setHistoryList((prev) => [localResult, ...prev]);
       } catch (err) {
+        const isLockedNow = !isAdmin && !(subjectSettings[activeSubjectId]?.isOpen ?? getDefaultIsOpen(activeSubjectId));
         setSaveWarning(
-          'Không thể lưu kết quả lên cơ sở dữ liệu đám mây do lỗi quyền truy cập hoặc kết nối. Điểm của bạn vẫn được hiển thị để xem lại.'
+          isLockedNow
+            ? 'Đề thi đã được giảng viên khóa lại nên hệ thống không ghi nhận bài nộp mới. Vui lòng liên hệ giảng viên nếu bạn đang làm dở.'
+            : 'Không thể lưu kết quả lên cơ sở dữ liệu đám mây do lỗi quyền truy cập hoặc kết nối. Điểm của bạn vẫn được hiển thị để xem lại.'
         );
         console.error('Failed to persist submission:', err);
       } finally {
@@ -705,8 +759,10 @@ function QuizApp() {
       activeStudent,
       activeSubjectId,
       answers,
+      isAdmin,
       profile,
       quizStartedAtMs,
+      subjectSettings,
       submitting,
       user,
     ]
@@ -755,7 +811,8 @@ function QuizApp() {
   const handleSaveSubjectSetting = async (
     subjectId: SubjectId,
     defaultMaxAttempts: number,
-    allowUnlimited: boolean
+    allowUnlimited: boolean,
+    isOpen?: boolean
   ) => {
     if (!isAdmin || !user?.email) return;
     const path = 'subjectSettings';
@@ -763,25 +820,31 @@ function QuizApp() {
       FIELD_LIMITS.maxDefaultAttempts,
       Math.max(FIELD_LIMITS.minDefaultAttempts, Math.round(defaultMaxAttempts))
     );
+    const resolvedIsOpen =
+      typeof isOpen === 'boolean'
+        ? isOpen
+        : (subjectSettings[subjectId]?.isOpen ?? getDefaultIsOpen(subjectId));
     try {
       const ref = doc(db, path, subjectId);
       const snap = await getDoc(ref);
-      const payload = {
-        subjectId,
-        defaultMaxAttempts: clamped,
-        allowUnlimited,
-        updatedBy: user.email.slice(0, FIELD_LIMITS.emailMax),
-        updatedAt: serverTimestamp(),
-      };
+      const updatedBy = user.email.slice(0, FIELD_LIMITS.emailMax);
       if (snap.exists()) {
         await updateDoc(ref, {
           defaultMaxAttempts: clamped,
           allowUnlimited,
-          updatedBy: payload.updatedBy,
+          isOpen: resolvedIsOpen,
+          updatedBy,
           updatedAt: serverTimestamp(),
         });
       } else {
-        await setDoc(ref, payload);
+        await setDoc(ref, {
+          subjectId,
+          defaultMaxAttempts: clamped,
+          allowUnlimited,
+          isOpen: resolvedIsOpen,
+          updatedBy,
+          updatedAt: serverTimestamp(),
+        });
       }
       setSubjectSettings((prev) => ({
         ...prev,
@@ -789,13 +852,29 @@ function QuizApp() {
           subjectId,
           defaultMaxAttempts: clamped,
           allowUnlimited,
-          updatedBy: payload.updatedBy,
+          isOpen: resolvedIsOpen,
+          updatedBy,
           updatedAtMs: Date.now(),
         },
       }));
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, `${path}/${subjectId}`);
     }
+  };
+
+  const handleToggleExamOpen = async (subjectId: SubjectId, isOpen: boolean) => {
+    const current = subjectSettings[subjectId];
+    await handleSaveSubjectSetting(
+      subjectId,
+      current?.defaultMaxAttempts ?? DEFAULT_MAX_ATTEMPTS,
+      Boolean(current?.allowUnlimited),
+      isOpen
+    );
+  };
+
+  const handleBulkToggleFinalExams = async (isOpen: boolean) => {
+    if (!isAdmin || !user?.email) return;
+    await Promise.all(FINAL_CNTT40_SUBJECT_IDS.map((id) => handleToggleExamOpen(id, isOpen)));
   };
 
   const handleUpdateAttemptOverride = async (
@@ -889,6 +968,7 @@ function QuizApp() {
             selectedSubjectId={selectedSubjectId}
             onSelectSubject={setSelectedSubjectId}
             quotasBySubject={quotasBySubject}
+            subjectSettings={subjectSettings}
             draftCountBySubject={draftCountBySubject}
             authLoading={!authReady}
             signingIn={signingIn}
@@ -922,7 +1002,17 @@ function QuizApp() {
           <ResultView
             submission={resultSubmission}
             saveWarning={saveWarning}
-            canRetake={resultBackView !== 'admin' && Boolean(resultQuota?.canStart)}
+            hideAnswerKey={
+              !isAdmin &&
+              !(subjectSettings[resultSubmission.subjectId]?.isOpen ?? getDefaultIsOpen(resultSubmission.subjectId))
+            }
+            canRetake={
+              resultBackView !== 'admin' &&
+              Boolean(resultQuota?.canStart) &&
+              (isAdmin ||
+                (subjectSettings[resultSubmission.subjectId]?.isOpen ??
+                  getDefaultIsOpen(resultSubmission.subjectId)))
+            }
             remainingAttemptsLabel={
               resultQuota
                 ? resultQuota.isUnlimited
@@ -995,6 +1085,8 @@ function QuizApp() {
             }}
             onDeleteSubmission={handleDeleteSubmission}
             onSaveSubjectSetting={handleSaveSubjectSetting}
+            onToggleExamOpen={handleToggleExamOpen}
+            onBulkToggleFinalExams={handleBulkToggleFinalExams}
             onUpdateAttemptOverride={handleUpdateAttemptOverride}
           />
         )}

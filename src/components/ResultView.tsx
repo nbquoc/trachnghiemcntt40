@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   CircleSlash,
   Info,
+  Lock,
   Printer,
   RotateCcw,
   XCircle,
@@ -34,6 +35,7 @@ interface ResultViewProps {
   backLabel?: string;
   saveWarning?: string | null;
   canRetake?: boolean;
+  hideAnswerKey?: boolean;
   remainingAttemptsLabel?: string;
   onBack: () => void;
   onRetake?: () => void;
@@ -44,6 +46,7 @@ export function ResultView({
   backLabel = 'Về trang chủ',
   saveWarning,
   canRetake = true,
+  hideAnswerKey = false,
   remainingAttemptsLabel,
   onBack,
   onRetake,
@@ -262,7 +265,8 @@ export function ResultView({
           <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900">
             Chi tiết đáp án và giải thích
           </h2>
-          <div className="inline-flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg self-start max-w-full overflow-x-auto">
+          {!hideAnswerKey && (
+            <div className="inline-flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg self-start max-w-full overflow-x-auto">
             <button
               type="button"
               onClick={() => setFilter('all')}
@@ -297,9 +301,22 @@ export function ResultView({
               Câu đúng ({submission.correctCount})
             </button>
           </div>
+          )}
         </div>
 
-        {filteredQuestions.length === 0 ? (
+        {hideAnswerKey ? (
+          <div className="bg-white border border-slate-200 rounded-xl p-8 sm:p-10 text-center">
+            <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center mx-auto mb-3">
+              <Lock className="w-5 h-5" />
+            </div>
+            <h3 className="text-base font-bold text-slate-900 mb-1.5">
+              Đề thi đang tạm khóa để bảo mật
+            </h3>
+            <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+              Điểm số và thống kê theo bài của bạn đã được ghi nhận ở phía trên. Chi tiết câu hỏi và giải thích đáp án sẽ hiển thị khi giảng viên mở lại đề.
+            </p>
+          </div>
+        ) : filteredQuestions.length === 0 ? (
           <div className="bg-white border border-slate-200 rounded-xl p-10 text-center text-sm text-slate-600">
             Không có câu hỏi nào thuộc nhóm lọc này.
           </div>

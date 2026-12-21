@@ -18,7 +18,7 @@ import {
   getBrowserEnvironment,
 } from '../lib/firebase';
 import { FIELD_LIMITS, validateStudentProfile } from '../lib/validation';
-import { StudentAttemptQuota, SubjectId, UserProfile } from '../types/quiz';
+import { StudentAttemptQuota, SubjectId, SubjectSetting, UserProfile } from '../types/quiz';
 
 const HERO_IMAGE_PATH = '/src/assets/images/hero_cntt40_study_1797642400548.jpg';
 
@@ -29,6 +29,7 @@ interface HomeViewProps {
   selectedSubjectId: SubjectId;
   onSelectSubject: (subjectId: SubjectId) => void;
   quotasBySubject: Record<SubjectId, StudentAttemptQuota>;
+  subjectSettings: Record<SubjectId, SubjectSetting>;
   draftCountBySubject: Record<SubjectId, number>;
   authLoading: boolean;
   signingIn: boolean;
@@ -54,6 +55,7 @@ export function HomeView({
   selectedSubjectId,
   onSelectSubject,
   quotasBySubject,
+  subjectSettings,
   draftCountBySubject,
   authLoading,
   signingIn,
@@ -102,6 +104,8 @@ export function HomeView({
 
   const selectedSubject = SUBJECTS.find((s) => s.id === selectedSubjectId) || SUBJECTS[0];
   const selectedQuota = quotasBySubject[selectedSubject.id];
+  const selectedIsOpen = Boolean(subjectSettings[selectedSubject.id]?.isOpen);
+  const selectedExamLockedForUser = Boolean(user && !isAdmin && !selectedIsOpen);
   const selectedDraftCount = draftCountBySubject[selectedSubject.id] ?? -1;
   const hasDraft = selectedDraftCount >= 0;
 
@@ -117,6 +121,12 @@ export function HomeView({
   const handleSubmit = async (e: FormEvent, resumeDraft: boolean) => {
     e.preventDefault();
     setFormError(null);
+    if (selectedExamLockedForUser) {
+      setFormError(
+        `Đề ${selectedSubject.shortName} hiện đang khóa để bảo mật. Vui lòng chờ giảng viên mở đề khi đến giờ thi.`
+      );
+      return;
+    }
     if (!resumeDraft && !selectedQuota.canStart) {
       setFormError(
         `Bạn đã dùng hết ${selectedQuota.used}/${selectedQuota.effectiveMax} lượt làm bài môn ${selectedSubject.shortName}. Vui lòng liên hệ giảng viên để được mở thêm lượt.`
@@ -176,7 +186,9 @@ export function HomeView({
                       {finalSubjects.map((subj, idx) => {
                         const active = subj.id === selectedSubjectId;
                         const quota = quotasBySubject[subj.id];
-                        const isLocked = user && !quota.canStart;
+                        const isExamOpen = Boolean(subjectSettings[subj.id]?.isOpen);
+                        const isExamLocked = !isExamOpen;
+                        const isQuotaLocked = user && !quota.canStart;
                         return (
                           <button
                             key={subj.id}
@@ -187,17 +199,27 @@ export function HomeView({
                             }}
                             className={`text-left px-3 py-2.5 rounded-lg border transition-colors cursor-pointer ${
                               active
-                                ? 'bg-[#0F4C81] border-[#0F4C81] text-white'
-                                : 'bg-slate-50 border-slate-200 text-slate-900 hover:border-slate-300 hover:bg-slate-100/70'
+                                ? isExamLocked
+                                  ? 'bg-slate-800 border-slate-800 text-white'
+                                  : 'bg-[#0F4C81] border-[#0F4C81] text-white'
+                                : isExamLocked
+                                  ? 'bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300'
+                                  : 'bg-emerald-50/50 border-emerald-200 text-slate-900 hover:border-emerald-300'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-1.5">
                               <span className="font-mono text-xs font-bold tabular-nums">
                                 Đề 0{idx + 1}
                               </span>
-                              {active ? (
+                              {isExamLocked ? (
+                                <Lock
+                                  className={`w-3.5 h-3.5 shrink-0 ${
+                                    active ? 'text-amber-300' : 'text-slate-400'
+                                  }`}
+                                />
+                              ) : active ? (
                                 <Check className="w-3.5 h-3.5 stroke-[3] shrink-0" />
-                              ) : isLocked ? (
+                              ) : isQuotaLocked ? (
                                 <Lock className="w-3 h-3 text-amber-700 shrink-0" />
                               ) : null}
                             </div>
@@ -205,18 +227,22 @@ export function HomeView({
                               className={`text-[11px] mt-1 tabular-nums ${
                                 active
                                   ? 'text-white/85'
-                                  : isLocked
-                                    ? 'text-amber-800 font-medium'
-                                    : quota.isUnlimited && user
-                                      ? 'text-emerald-700 font-medium'
-                                      : 'text-slate-500'
+                                  : isExamLocked
+                                    ? 'text-slate-500 font-medium'
+                                    : isQuotaLocked
+                                      ? 'text-amber-800 font-medium'
+                                      : user
+                                        ? 'text-emerald-700 font-medium'
+                                        : 'text-emerald-700 font-medium'
                               }`}
                             >
-                              {user
-                                ? quota.isUnlimited
-                                  ? `${quota.used} lượt · ∞`
-                                  : `${quota.used}/${quota.effectiveMax} lượt`
-                                : '10 câu · 5p'}
+                              {isExamLocked
+                                ? 'Đang khóa'
+                                : user
+                                  ? quota.isUnlimited
+                                    ? `Mở · ${quota.used}/∞`
+                                    : `Mở · ${quota.used}/${quota.effectiveMax}`
+                                  : 'Đang mở'}
                             </p>
                           </button>
                         );
@@ -229,7 +255,8 @@ export function HomeView({
                     {practiceSubjects.map((subj) => {
                       const active = subj.id === selectedSubjectId;
                       const quota = quotasBySubject[subj.id];
-                      const isLocked = user && !quota.canStart;
+                      const isExamLocked = !subjectSettings[subj.id]?.isOpen;
+                      const isLocked = isExamLocked || (user && !quota.canStart);
                       const durationMin = Math.round(subj.durationSeconds / 60);
                       return (
                         <button
@@ -249,7 +276,9 @@ export function HomeView({
                             <span className="font-mono text-xs font-semibold text-[#0F4C81]">
                               {subj.code}
                             </span>
-                            {active ? (
+                            {isExamLocked ? (
+                              <Lock className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                            ) : active ? (
                               <span className="w-5 h-5 rounded-full bg-[#0F4C81] text-white flex items-center justify-center shrink-0">
                                 <Check className="w-3 h-3 stroke-[3]" />
                               </span>
@@ -264,18 +293,22 @@ export function HomeView({
                           {user && (
                             <p
                               className={`text-xs font-medium mt-2 tabular-nums ${
-                                isLocked
-                                  ? 'text-amber-800'
-                                  : quota.isUnlimited
-                                    ? 'text-emerald-700'
-                                    : 'text-slate-600'
+                                isExamLocked
+                                  ? 'text-slate-600'
+                                  : isLocked
+                                    ? 'text-amber-800'
+                                    : quota.isUnlimited
+                                      ? 'text-emerald-700'
+                                      : 'text-slate-600'
                               }`}
                             >
-                              {quota.isUnlimited
-                                ? `Đã làm ${quota.used} lượt · Không giới hạn`
-                                : isLocked
-                                  ? `Đã hết lượt (${quota.used}/${quota.effectiveMax})`
-                                  : `Lượt làm: ${quota.used}/${quota.effectiveMax} (còn ${quota.remaining})`}
+                              {isExamLocked
+                                ? 'Đang khóa'
+                                : quota.isUnlimited
+                                  ? `Đã làm ${quota.used} lượt · Không giới hạn`
+                                  : isLocked
+                                    ? `Đã hết lượt (${quota.used}/${quota.effectiveMax})`
+                                    : `Lượt làm: ${quota.used}/${quota.effectiveMax} (còn ${quota.remaining})`}
                             </p>
                           )}
                         </button>
@@ -475,7 +508,27 @@ export function HomeView({
                   </div>
                 </div>
 
-                {!selectedQuota.canStart && !hasDraft && (
+                {selectedExamLockedForUser ? (
+                  <div
+                    role="status"
+                    className="flex items-start gap-2.5 p-3.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-800 text-sm"
+                  >
+                    <Lock className="w-4 h-4 shrink-0 mt-0.5 text-slate-600" />
+                    <span>
+                      <strong>{selectedSubject.shortName}</strong> hiện đang được giảng viên <strong>khóa</strong> để bảo mật đề thi. Khi đến giờ thi, giảng viên sẽ mở để bạn vào làm bài (trang sẽ tự cập nhật).
+                    </span>
+                  </div>
+                ) : !selectedIsOpen && isAdmin ? (
+                  <div
+                    role="status"
+                    className="flex items-start gap-2.5 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm"
+                  >
+                    <Lock className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
+                    <span>
+                      Mã đề này đang <strong>khóa với sinh viên</strong>. Bạn đang đăng nhập với quyền quản trị nên có thể xem trước hoặc vào Trang quản trị để mở đề.
+                    </span>
+                  </div>
+                ) : !selectedQuota.canStart && !hasDraft ? (
                   <div
                     role="status"
                     className="flex items-start gap-2.5 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-sm"
@@ -486,7 +539,7 @@ export function HomeView({
                       <strong>{selectedSubject.shortName}</strong>. Vui lòng liên hệ giảng viên để được mở thêm lượt làm bài.
                     </span>
                   </div>
-                )}
+                ) : null}
 
                 {(formError || profileError) && (
                   <div
@@ -499,7 +552,16 @@ export function HomeView({
                 )}
 
                 <div className="flex flex-col sm:flex-row gap-3 pt-1">
-                  {hasDraft ? (
+                  {selectedExamLockedForUser ? (
+                    <button
+                      type="button"
+                      disabled
+                      className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-slate-200 text-slate-600 text-sm font-semibold rounded-lg cursor-not-allowed"
+                    >
+                      <Lock className="w-4 h-4" />
+                      <span>Đề thi đang khóa — chờ giảng viên mở</span>
+                    </button>
+                  ) : hasDraft ? (
                     <>
                       <button
                         type="button"

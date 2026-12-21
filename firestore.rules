@@ -16,6 +16,26 @@ service cloud.firestore {
       return subjectId is string && subjectId in ['cntt40', 'cntt40_final', 'cntt40_final_2', 'cntt40_final_3', 'cntt40_final_4', 'inf201'];
     }
 
+    function isFinalExamId(subjectId) {
+      return subjectId in ['cntt40_final', 'cntt40_final_2', 'cntt40_final_3', 'cntt40_final_4'];
+    }
+
+    function isSubjectOpen(subjectId) {
+      return (
+        isFinalExamId(subjectId)
+        && exists(/databases/$(database)/documents/subjectSettings/$(subjectId))
+        && ('isOpen' in get(/databases/$(database)/documents/subjectSettings/$(subjectId)).data)
+        && get(/databases/$(database)/documents/subjectSettings/$(subjectId)).data.isOpen == true
+      ) || (
+        !isFinalExamId(subjectId)
+        && (
+          !exists(/databases/$(database)/documents/subjectSettings/$(subjectId))
+          || !('isOpen' in get(/databases/$(database)/documents/subjectSettings/$(subjectId)).data)
+          || get(/databases/$(database)/documents/subjectSettings/$(subjectId)).data.isOpen == true
+        )
+      );
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -150,11 +170,12 @@ service cloud.firestore {
     function isValidSubjectSetting(data) {
       return data is map
         && data.keys().hasAll(['subjectId', 'defaultMaxAttempts', 'allowUnlimited', 'updatedBy', 'updatedAt'])
-        && data.keys().hasOnly(['subjectId', 'defaultMaxAttempts', 'allowUnlimited', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['subjectId', 'defaultMaxAttempts', 'allowUnlimited', 'isOpen', 'updatedBy', 'updatedAt'])
         && isValidSubjectId(data.subjectId)
         && data.defaultMaxAttempts is int
         && data.defaultMaxAttempts >= 1 && data.defaultMaxAttempts <= 20
         && data.allowUnlimited is bool
+        && (!('isOpen' in data) || data.isOpen is bool)
         && data.updatedBy is string
         && data.updatedBy.size() >= 5
         && data.updatedBy.size() <= 120
@@ -228,7 +249,12 @@ service cloud.firestore {
         && isValidQuizSubmission(incoming())
         && incoming().userId == request.auth.uid
         && incoming().email == request.auth.token.email
-        && incoming().createdAt == request.time;
+        && incoming().createdAt == request.time
+        && (
+          isAdmin()
+          || (!('subjectId' in incoming()) && isSubjectOpen('cntt40'))
+          || (('subjectId' in incoming()) && isSubjectOpen(incoming().subjectId))
+        );
 
       // Submissions are immutable once submitted; only admin may delete
       allow update: if false;
@@ -254,7 +280,7 @@ service cloud.firestore {
         && incoming().subjectId == existing().subjectId
         && incoming().updatedBy == request.auth.token.email
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['defaultMaxAttempts', 'allowUnlimited', 'updatedBy', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['defaultMaxAttempts', 'allowUnlimited', 'isOpen', 'updatedBy', 'updatedAt']);
 
       allow delete: if isValidSubjectId(subjectId) && isAdmin();
     }
