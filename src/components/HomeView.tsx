@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   Smartphone,
 } from 'lucide-react';
-import { SUBJECTS } from '../data/questions';
+import { FINAL_CNTT40_SUBJECT_IDS, SUBJECTS } from '../data/questions';
 import {
   AuthErrorDetail,
   buildAndroidChromeIntentUrl,
@@ -138,76 +138,153 @@ export function HomeView({
         <div className="lg:col-span-6 flex flex-col justify-between">
           <div>
             <p className="text-xs font-medium text-slate-500 mb-2.5 sm:mb-3">
-              Hệ thống kiểm tra trực tuyến · {SUBJECTS.length} đề / môn học
+              Hệ thống kiểm tra trực tuyến · 4 mã đề thi & 2 ngân hàng ôn tập
             </p>
             <h1 className="font-display text-[26px] sm:text-4xl lg:text-[40px] font-extrabold tracking-tight text-slate-900 leading-[1.18] [text-wrap:balance] mb-3 sm:mb-4">
               Kiểm tra trắc nghiệm CNTT 4.0 & Tin học 10
             </h1>
             <p className="text-sm sm:text-[15px] leading-relaxed text-slate-600 max-w-xl mb-5 sm:mb-6">
-              Chọn đề ôn tập hoặc đề thi kết thúc môn bên dưới. Mỗi sinh viên có mặc định 3 lượt làm cho từng đề và có thể xem giải thích chi tiết ngay sau khi nộp.
+              Chọn 1 trong 4 mã đề thi kết thúc CNTT 4.0 (10 câu · 5 phút) hoặc ngân hàng ôn tập 50 câu bên dưới. Mỗi đề có mặc định 3 lượt làm kèm giải thích chi tiết ngay sau khi nộp.
             </p>
 
-            {/* Subject Selector */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-              {SUBJECTS.map((subj) => {
-                const active = subj.id === selectedSubjectId;
-                const quota = quotasBySubject[subj.id];
-                const isLocked = user && !quota.canStart;
-                const durationMin = Math.round(subj.durationSeconds / 60);
-                const isFeaturedFinal = subj.id === 'cntt40_final';
-                return (
-                  <button
-                    key={subj.id}
-                    type="button"
-                    onClick={() => {
-                      onSelectSubject(subj.id);
-                      setFormError(null);
-                    }}
-                    className={`text-left p-4 rounded-xl border transition-colors cursor-pointer ${
-                      isFeaturedFinal ? 'sm:col-span-2' : ''
-                    } ${
-                      active
-                        ? 'bg-[#0F4C81]/6 border-[#0F4C81] ring-1 ring-[#0F4C81]/30'
-                        : 'bg-white border-slate-200 hover:border-slate-300'
+            {/* Subject & Exam Code Selector */}
+            {(() => {
+              const finalSubjects = SUBJECTS.filter((s) => FINAL_CNTT40_SUBJECT_IDS.includes(s.id));
+              const practiceSubjects = SUBJECTS.filter(
+                (s) => !FINAL_CNTT40_SUBJECT_IDS.includes(s.id)
+              );
+              const isAnyFinalSelected = FINAL_CNTT40_SUBJECT_IDS.includes(selectedSubjectId);
+              return (
+                <div className="space-y-3 mb-6">
+                  {/* Grouped 4 Final Exam Codes */}
+                  <div
+                    className={`p-3.5 sm:p-4 rounded-xl border transition-colors ${
+                      isAnyFinalSelected
+                        ? 'bg-white border-[#0F4C81]/50 ring-1 ring-[#0F4C81]/15'
+                        : 'bg-white border-slate-200'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2 mb-1">
-                      <span className="font-mono text-xs font-semibold text-[#0F4C81]">
-                        {subj.code}
-                      </span>
-                      {active ? (
-                        <span className="w-5 h-5 rounded-full bg-[#0F4C81] text-white flex items-center justify-center shrink-0">
-                          <Check className="w-3 h-3 stroke-[3]" />
-                        </span>
-                      ) : isLocked ? (
-                        <Lock className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-                      ) : null}
-                    </div>
-                    <p className="text-sm font-bold text-slate-900">{subj.name}</p>
-                    <p className="text-xs text-slate-500 mt-1 tabular-nums">
-                      {subj.questions.length} câu · {durationMin} phút · {subj.lessonSummary}
-                    </p>
-                    {user && (
-                      <p
-                        className={`text-xs font-medium mt-2 tabular-nums ${
-                          isLocked
-                            ? 'text-amber-800'
-                            : quota.isUnlimited
-                              ? 'text-emerald-700'
-                              : 'text-slate-600'
-                        }`}
-                      >
-                        {quota.isUnlimited
-                          ? `Đã làm ${quota.used} lượt · Không giới hạn`
-                          : isLocked
-                            ? `Đã hết lượt (${quota.used}/${quota.effectiveMax})`
-                            : `Lượt làm: ${quota.used}/${quota.effectiveMax} (còn ${quota.remaining})`}
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+                      <p className="text-sm font-bold text-slate-900">
+                        Đề thi kết thúc môn CNTT 4.0
                       </p>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+                      <span className="font-mono text-xs font-medium text-slate-500 tabular-nums">
+                        10 câu · 5 phút · 4 mã đề
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {finalSubjects.map((subj, idx) => {
+                        const active = subj.id === selectedSubjectId;
+                        const quota = quotasBySubject[subj.id];
+                        const isLocked = user && !quota.canStart;
+                        return (
+                          <button
+                            key={subj.id}
+                            type="button"
+                            onClick={() => {
+                              onSelectSubject(subj.id);
+                              setFormError(null);
+                            }}
+                            className={`text-left px-3 py-2.5 rounded-lg border transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-[#0F4C81] border-[#0F4C81] text-white'
+                                : 'bg-slate-50 border-slate-200 text-slate-900 hover:border-slate-300 hover:bg-slate-100/70'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1.5">
+                              <span className="font-mono text-xs font-bold tabular-nums">
+                                Đề 0{idx + 1}
+                              </span>
+                              {active ? (
+                                <Check className="w-3.5 h-3.5 stroke-[3] shrink-0" />
+                              ) : isLocked ? (
+                                <Lock className="w-3 h-3 text-amber-700 shrink-0" />
+                              ) : null}
+                            </div>
+                            <p
+                              className={`text-[11px] mt-1 tabular-nums ${
+                                active
+                                  ? 'text-white/85'
+                                  : isLocked
+                                    ? 'text-amber-800 font-medium'
+                                    : quota.isUnlimited && user
+                                      ? 'text-emerald-700 font-medium'
+                                      : 'text-slate-500'
+                              }`}
+                            >
+                              {user
+                                ? quota.isUnlimited
+                                  ? `${quota.used} lượt · ∞`
+                                  : `${quota.used}/${quota.effectiveMax} lượt`
+                                : '10 câu · 5p'}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* 2 Full Practice Banks */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {practiceSubjects.map((subj) => {
+                      const active = subj.id === selectedSubjectId;
+                      const quota = quotasBySubject[subj.id];
+                      const isLocked = user && !quota.canStart;
+                      const durationMin = Math.round(subj.durationSeconds / 60);
+                      return (
+                        <button
+                          key={subj.id}
+                          type="button"
+                          onClick={() => {
+                            onSelectSubject(subj.id);
+                            setFormError(null);
+                          }}
+                          className={`text-left p-4 rounded-xl border transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[#0F4C81]/6 border-[#0F4C81] ring-1 ring-[#0F4C81]/30'
+                              : 'bg-white border-slate-200 hover:border-slate-300'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <span className="font-mono text-xs font-semibold text-[#0F4C81]">
+                              {subj.code}
+                            </span>
+                            {active ? (
+                              <span className="w-5 h-5 rounded-full bg-[#0F4C81] text-white flex items-center justify-center shrink-0">
+                                <Check className="w-3 h-3 stroke-[3]" />
+                              </span>
+                            ) : isLocked ? (
+                              <Lock className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                            ) : null}
+                          </div>
+                          <p className="text-sm font-bold text-slate-900">{subj.name}</p>
+                          <p className="text-xs text-slate-500 mt-1 tabular-nums">
+                            {subj.questions.length} câu · {durationMin} phút · {subj.lessonSummary}
+                          </p>
+                          {user && (
+                            <p
+                              className={`text-xs font-medium mt-2 tabular-nums ${
+                                isLocked
+                                  ? 'text-amber-800'
+                                  : quota.isUnlimited
+                                    ? 'text-emerald-700'
+                                    : 'text-slate-600'
+                              }`}
+                            >
+                              {quota.isUnlimited
+                                ? `Đã làm ${quota.used} lượt · Không giới hạn`
+                                : isLocked
+                                  ? `Đã hết lượt (${quota.used}/${quota.effectiveMax})`
+                                  : `Lượt làm: ${quota.used}/${quota.effectiveMax} (còn ${quota.remaining})`}
+                            </p>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {/* Auth / Registration Panel */}
@@ -511,7 +588,9 @@ export function HomeView({
           <p className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">
             {String(SUBJECTS.length).padStart(2, '0')}
           </p>
-          <p className="text-xs text-slate-500 mt-1">Bộ đề: Ôn tập & Thi cuối môn</p>
+          <p className="text-xs text-slate-500 mt-1">
+            4 mã đề thi & 2 môn ôn tập
+          </p>
         </div>
         <div className="p-5 sm:p-6">
           <p className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">

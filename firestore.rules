@@ -13,7 +13,7 @@ service cloud.firestore {
     }
 
     function isValidSubjectId(subjectId) {
-      return subjectId is string && subjectId in ['cntt40', 'cntt40_final', 'inf201'];
+      return subjectId is string && subjectId in ['cntt40', 'cntt40_final', 'cntt40_final_2', 'cntt40_final_3', 'cntt40_final_4', 'inf201'];
     }
 
     function incoming() {
@@ -121,7 +121,7 @@ service cloud.firestore {
         && data.studentCode.matches('^[a-zA-Z0-9_\\-\\.]+$')
         && data.totalQuestions is int
         && (
-          (('subjectId' in data) && data.subjectId == 'cntt40_final' && data.totalQuestions == 10)
+          (('subjectId' in data) && data.subjectId in ['cntt40_final', 'cntt40_final_2', 'cntt40_final_3', 'cntt40_final_4'] && data.totalQuestions == 10)
           || ((!('subjectId' in data) || data.subjectId in ['cntt40', 'inf201']) && data.totalQuestions == 50)
         )
         && data.answers is list
@@ -239,7 +239,7 @@ service cloud.firestore {
     // --- Collection: /subjectSettings/{subjectId} ---
     match /subjectSettings/{subjectId} {
       allow get: if isValidSubjectId(subjectId) && isVerifiedUser();
-      allow list: if isVerifiedUser() && existing().subjectId in ['cntt40', 'cntt40_final', 'inf201'];
+      allow list: if isVerifiedUser() && existing().subjectId in ['cntt40', 'cntt40_final', 'cntt40_final_2', 'cntt40_final_3', 'cntt40_final_4', 'inf201'];
 
       allow create: if isValidSubjectId(subjectId)
         && isAdmin()

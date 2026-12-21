@@ -26,6 +26,8 @@ import {
   getSubjectMeta,
   parseSubjectId,
   QUIZ_DURATION_SECONDS,
+  SUBJECT_MAP,
+  SUBJECTS,
 } from './data/questions';
 import {
   auth,
@@ -66,15 +68,27 @@ interface LocalQuizDraft {
   studentCode: string;
 }
 
-const DEFAULT_SETTINGS: Record<SubjectId, SubjectSetting> = {
-  cntt40: { subjectId: 'cntt40', defaultMaxAttempts: DEFAULT_MAX_ATTEMPTS, allowUnlimited: false },
-  cntt40_final: {
-    subjectId: 'cntt40_final',
-    defaultMaxAttempts: DEFAULT_MAX_ATTEMPTS,
-    allowUnlimited: false,
-  },
-  inf201: { subjectId: 'inf201', defaultMaxAttempts: DEFAULT_MAX_ATTEMPTS, allowUnlimited: false },
-};
+function buildDefaultSettings(): Record<SubjectId, SubjectSetting> {
+  const out = {} as Record<SubjectId, SubjectSetting>;
+  for (const s of SUBJECTS) {
+    out[s.id] = {
+      subjectId: s.id,
+      defaultMaxAttempts: DEFAULT_MAX_ATTEMPTS,
+      allowUnlimited: false,
+    };
+  }
+  return out;
+}
+
+function buildEmptyRecord<T>(value: T): Record<SubjectId, T> {
+  const out = {} as Record<SubjectId, T>;
+  for (const s of SUBJECTS) {
+    out[s.id] = value;
+  }
+  return out;
+}
+
+const DEFAULT_SETTINGS: Record<SubjectId, SubjectSetting> = buildDefaultSettings();
 
 const getDraftKey = (uid: string, subjectId: SubjectId) => `quiz_draft_${uid}_${subjectId}`;
 
@@ -199,22 +213,18 @@ function QuizApp() {
   const [remainingSeconds, setRemainingSeconds] = useState<number>(QUIZ_DURATION_SECONDS);
   const [submitting, setSubmitting] = useState(false);
 
-  const [drafts, setDrafts] = useState<Record<SubjectId, LocalQuizDraft | null>>({
-    cntt40: null,
-    cntt40_final: null,
-    inf201: null,
-  });
+  const [drafts, setDrafts] = useState<Record<SubjectId, LocalQuizDraft | null>>(() =>
+    buildEmptyRecord<LocalQuizDraft | null>(null)
+  );
   const [resultSubmission, setResultSubmission] = useState<QuizSubmission | null>(null);
   const [resultBackView, setResultBackView] = useState<AppView>('home');
   const [saveWarning, setSaveWarning] = useState<string | null>(null);
 
   const [subjectSettings, setSubjectSettings] =
     useState<Record<SubjectId, SubjectSetting>>(DEFAULT_SETTINGS);
-  const [myOverrides, setMyOverrides] = useState<Record<SubjectId, AttemptOverride | null>>({
-    cntt40: null,
-    cntt40_final: null,
-    inf201: null,
-  });
+  const [myOverrides, setMyOverrides] = useState<Record<SubjectId, AttemptOverride | null>>(() =>
+    buildEmptyRecord<AttemptOverride | null>(null)
+  );
   const [allOverrides, setAllOverrides] = useState<AttemptOverride[]>([]);
 
   const [historyList, setHistoryList] = useState<QuizSubmission[]>([]);
@@ -240,42 +250,28 @@ function QuizApp() {
   const loadSubjectSettings = useCallback(async () => {
     if (!auth.currentUser) return;
     try {
-      const [cnttSnap, cnttFinalSnap, infSnap] = await Promise.all([
-        getDoc(doc(db, 'subjectSettings', 'cntt40')),
-        getDoc(doc(db, 'subjectSettings', 'cntt40_final')),
-        getDoc(doc(db, 'subjectSettings', 'inf201')),
-      ]);
-      const next: Record<SubjectId, SubjectSetting> = {
-        cntt40: { ...DEFAULT_SETTINGS.cntt40 },
-        cntt40_final: { ...DEFAULT_SETTINGS.cntt40_final },
-        inf201: { ...DEFAULT_SETTINGS.inf201 },
-      };
-      for (const snap of [cnttSnap, cnttFinalSnap, infSnap]) {
+      const snaps = await Promise.all(
+        SUBJECTS.map((s) => getDoc(doc(db, 'subjectSettings', s.id)))
+      );
+      const next = buildDefaultSettings();
+      for (const snap of snaps) {
         if (!snap.exists()) continue;
+        if (!(snap.id in SUBJECT_MAP)) continue;
+        const sid = snap.id as SubjectId;
         const data = snap.data();
-        const sid =
-          snap.id === 'inf201'
-            ? 'inf201'
-            : snap.id === 'cntt40_final'
-              ? 'cntt40_final'
-              : snap.id === 'cntt40'
-                ? 'cntt40'
-                : null;
-        if (sid) {
-          next[sid] = {
-            subjectId: sid,
-            defaultMaxAttempts: Math.min(
-              FIELD_LIMITS.maxDefaultAttempts,
-              Math.max(
-                FIELD_LIMITS.minDefaultAttempts,
-                Number(data.defaultMaxAttempts) || DEFAULT_MAX_ATTEMPTS
-              )
-            ),
-            allowUnlimited: Boolean(data.allowUnlimited),
-            updatedBy: typeof data.updatedBy === 'string' ? data.updatedBy : undefined,
-            updatedAtMs: data.updatedAt ? parseTimestampMs(data.updatedAt) : undefined,
-          };
-        }
+        next[sid] = {
+          subjectId: sid,
+          defaultMaxAttempts: Math.min(
+            FIELD_LIMITS.maxDefaultAttempts,
+            Math.max(
+              FIELD_LIMITS.minDefaultAttempts,
+              Number(data.defaultMaxAttempts) || DEFAULT_MAX_ATTEMPTS
+            )
+          ),
+          allowUnlimited: Boolean(data.allowUnlimited),
+          updatedBy: typeof data.updatedBy === 'string' ? data.updatedBy : undefined,
+          updatedAtMs: data.updatedAt ? parseTimestampMs(data.updatedAt) : undefined,
+        };
       }
       setSubjectSettings(next);
     } catch (err) {
@@ -286,13 +282,9 @@ function QuizApp() {
   const loadMyOverrides = useCallback(async (uid: string) => {
     try {
       const snap = await getDocs(
-        query(collection(db, 'attemptOverrides'), where('userId', '==', uid), limit(10))
+        query(collection(db, 'attemptOverrides'), where('userId', '==', uid), limit(20))
       );
-      const next: Record<SubjectId, AttemptOverride | null> = {
-        cntt40: null,
-        cntt40_final: null,
-        inf201: null,
-      };
+      const next = buildEmptyRecord<AttemptOverride | null>(null);
       snap.docs.forEach((d) => {
         const data = d.data();
         const sid = parseSubjectId(data.subjectId);
@@ -389,12 +381,12 @@ function QuizApp() {
       setProfileError(null);
       if (!nextUser) {
         setProfile(null);
-        setDrafts({ cntt40: null, cntt40_final: null, inf201: null });
+        setDrafts(buildEmptyRecord<LocalQuizDraft | null>(null));
         setHistoryList([]);
         setAdminList([]);
         setAllOverrides([]);
-        setMyOverrides({ cntt40: null, cntt40_final: null, inf201: null });
-        setSubjectSettings(DEFAULT_SETTINGS);
+        setMyOverrides(buildEmptyRecord<AttemptOverride | null>(null));
+        setSubjectSettings(buildDefaultSettings());
         setQuizEndsAtMs(null);
         setQuizStartedAtMs(null);
         setResultSubmission(null);
@@ -403,11 +395,11 @@ function QuizApp() {
         return;
       }
 
-      setDrafts({
-        cntt40: readDraft(nextUser.uid, 'cntt40'),
-        cntt40_final: readDraft(nextUser.uid, 'cntt40_final'),
-        inf201: readDraft(nextUser.uid, 'inf201'),
-      });
+      const nextDrafts = buildEmptyRecord<LocalQuizDraft | null>(null);
+      for (const s of SUBJECTS) {
+        nextDrafts[s.id] = readDraft(nextUser.uid, s.id);
+      }
+      setDrafts(nextDrafts);
 
       try {
         const snap = await getDoc(doc(db, 'users', nextUser.uid));
@@ -439,27 +431,22 @@ function QuizApp() {
   }, [loadHistory, loadMyOverrides, loadSubjectSettings]);
 
   const quotasBySubject: Record<SubjectId, StudentAttemptQuota> = useMemo(() => {
-    const usedCntt40 = historyList.filter((s) => s.subjectId === 'cntt40').length;
-    const usedCntt40Final = historyList.filter((s) => s.subjectId === 'cntt40_final').length;
-    const usedInf201 = historyList.filter((s) => s.subjectId === 'inf201').length;
-    return {
-      cntt40: computeAttemptQuota(usedCntt40, subjectSettings.cntt40, myOverrides.cntt40),
-      cntt40_final: computeAttemptQuota(
-        usedCntt40Final,
-        subjectSettings.cntt40_final,
-        myOverrides.cntt40_final
-      ),
-      inf201: computeAttemptQuota(usedInf201, subjectSettings.inf201, myOverrides.inf201),
-    };
+    const out = {} as Record<SubjectId, StudentAttemptQuota>;
+    for (const s of SUBJECTS) {
+      const used = historyList.filter((item) => item.subjectId === s.id).length;
+      out[s.id] = computeAttemptQuota(used, subjectSettings[s.id], myOverrides[s.id]);
+    }
+    return out;
   }, [historyList, myOverrides, subjectSettings]);
 
-  const draftCountBySubject: Record<SubjectId, number> = {
-    cntt40: drafts.cntt40 ? drafts.cntt40.answers.filter((a) => a >= 0 && a <= 3).length : -1,
-    cntt40_final: drafts.cntt40_final
-      ? drafts.cntt40_final.answers.filter((a) => a >= 0 && a <= 3).length
-      : -1,
-    inf201: drafts.inf201 ? drafts.inf201.answers.filter((a) => a >= 0 && a <= 3).length : -1,
-  };
+  const draftCountBySubject: Record<SubjectId, number> = useMemo(() => {
+    const out = buildEmptyRecord<number>(-1);
+    for (const s of SUBJECTS) {
+      const d = drafts[s.id];
+      out[s.id] = d ? d.answers.filter((a) => a >= 0 && a <= 3).length : -1;
+    }
+    return out;
+  }, [drafts]);
 
   const handleSignIn = () => {
     if (signInGuardRef.current) return;

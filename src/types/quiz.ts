@@ -1,4 +1,10 @@
-export type SubjectId = 'cntt40' | 'inf201' | 'cntt40_final';
+export type SubjectId =
+  | 'cntt40'
+  | 'inf201'
+  | 'cntt40_final'
+  | 'cntt40_final_2'
+  | 'cntt40_final_3'
+  | 'cntt40_final_4';
 
 export interface QuizQuestion {
   id: number;

@@ -91,22 +91,19 @@ export function AdminDashboardView({
   const [deleting, setDeleting] = useState(false);
 
   // Local draft controls for per-subject default limits
+  const buildDraftSettings = () => {
+    const next = {} as Record<SubjectId, { defaultMaxAttempts: number; allowUnlimited: boolean }>;
+    for (const s of SUBJECTS) {
+      next[s.id] = {
+        defaultMaxAttempts: subjectSettings[s.id]?.defaultMaxAttempts ?? DEFAULT_MAX_ATTEMPTS,
+        allowUnlimited: Boolean(subjectSettings[s.id]?.allowUnlimited),
+      };
+    }
+    return next;
+  };
   const [draftSettings, setDraftSettings] = useState<
     Record<SubjectId, { defaultMaxAttempts: number; allowUnlimited: boolean }>
-  >({
-    cntt40: {
-      defaultMaxAttempts: subjectSettings.cntt40?.defaultMaxAttempts ?? DEFAULT_MAX_ATTEMPTS,
-      allowUnlimited: Boolean(subjectSettings.cntt40?.allowUnlimited),
-    },
-    cntt40_final: {
-      defaultMaxAttempts: subjectSettings.cntt40_final?.defaultMaxAttempts ?? DEFAULT_MAX_ATTEMPTS,
-      allowUnlimited: Boolean(subjectSettings.cntt40_final?.allowUnlimited),
-    },
-    inf201: {
-      defaultMaxAttempts: subjectSettings.inf201?.defaultMaxAttempts ?? DEFAULT_MAX_ATTEMPTS,
-      allowUnlimited: Boolean(subjectSettings.inf201?.allowUnlimited),
-    },
-  });
+  >(buildDraftSettings);
   const [syncedSettingsKey, setSyncedSettingsKey] = useState('');
   const nextSettingsKey = SUBJECTS.map(
     (s) =>
@@ -114,20 +111,7 @@ export function AdminDashboardView({
   ).join('|');
   if (nextSettingsKey !== syncedSettingsKey) {
     setSyncedSettingsKey(nextSettingsKey);
-    setDraftSettings({
-      cntt40: {
-        defaultMaxAttempts: subjectSettings.cntt40?.defaultMaxAttempts ?? DEFAULT_MAX_ATTEMPTS,
-        allowUnlimited: Boolean(subjectSettings.cntt40?.allowUnlimited),
-      },
-      cntt40_final: {
-        defaultMaxAttempts: subjectSettings.cntt40_final?.defaultMaxAttempts ?? DEFAULT_MAX_ATTEMPTS,
-        allowUnlimited: Boolean(subjectSettings.cntt40_final?.allowUnlimited),
-      },
-      inf201: {
-        defaultMaxAttempts: subjectSettings.inf201?.defaultMaxAttempts ?? DEFAULT_MAX_ATTEMPTS,
-        allowUnlimited: Boolean(subjectSettings.inf201?.allowUnlimited),
-      },
-    });
+    setDraftSettings(buildDraftSettings());
   }
 
   const [savingSubject, setSavingSubject] = useState<SubjectId | null>(null);
@@ -522,7 +506,7 @@ export function AdminDashboardView({
         <>
           {/* Side-by-Side Per-Subject Comparison Strip when viewing all subjects */}
           {subjectFilter === 'all' && (
-            <section className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
               {perSubjectOverview.map((item) => (
                 <button
                   key={item.subject.id}
@@ -910,7 +894,7 @@ export function AdminDashboardView({
         /* Tab 2: Attempt Limit Controls */
         <div className="space-y-6">
           {/* Global Per-Subject Default Settings */}
-          <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {SUBJECTS.map((subj) => {
               const draft = draftSettings[subj.id];
               const isSaving = savingSubject === subj.id;

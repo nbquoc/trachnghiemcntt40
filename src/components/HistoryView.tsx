@@ -74,7 +74,7 @@ export function HistoryView({
       </div>
 
       {/* Per-Subject Best Score & Quota Strip */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
         {summaryBySubject.map(({ subject, bestScore, quota }) => (
           <div
             key={subject.id}

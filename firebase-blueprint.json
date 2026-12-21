@@ -64,8 +64,8 @@
         },
         "subjectId": {
           "type": "string",
-          "description": "Subject identifier: cntt40, cntt40_final, or inf201 (defaults to cntt40 for legacy docs).",
-          "enum": ["cntt40", "cntt40_final", "inf201"]
+          "description": "Subject identifier: cntt40, cntt40_final, cntt40_final_2, cntt40_final_3, cntt40_final_4, or inf201 (defaults to cntt40 for legacy docs).",
+          "enum": ["cntt40", "cntt40_final", "cntt40_final_2", "cntt40_final_3", "cntt40_final_4", "inf201"]
         },
         "attemptNumber": {
           "type": "integer",
@@ -93,11 +93,11 @@
         },
         "answers": {
           "type": "array",
-          "description": "List of exactly 10 (cntt40_final) or 50 (cntt40, inf201) integers representing selected option indexes (0-3) or -1 if unanswered."
+          "description": "List of exactly 10 (cntt40_final*) or 50 (cntt40, inf201) integers representing selected option indexes (0-3) or -1 if unanswered."
         },
         "totalQuestions": {
           "type": "integer",
-          "description": "Total number of questions in the exam (10 for cntt40_final, 50 for cntt40/inf201)."
+          "description": "Total number of questions in the exam (10 for cntt40_final*, 50 for cntt40/inf201)."
         },
         "correctCount": {
           "type": "integer",
@@ -157,7 +157,7 @@
       "properties": {
         "subjectId": {
           "type": "string",
-          "enum": ["cntt40", "cntt40_final", "inf201"]
+          "enum": ["cntt40", "cntt40_final", "cntt40_final_2", "cntt40_final_3", "cntt40_final_4", "inf201"]
         },
         "defaultMaxAttempts": {
           "type": "integer",
@@ -192,7 +192,7 @@
         },
         "subjectId": {
           "type": "string",
-          "enum": ["cntt40", "cntt40_final", "inf201"]
+          "enum": ["cntt40", "cntt40_final", "cntt40_final_2", "cntt40_final_3", "cntt40_final_4", "inf201"]
         },
         "email": {
           "type": "string",
