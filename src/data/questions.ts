@@ -1,6 +1,7 @@
 import { GroupMeta, QuizQuestion, SubjectId, SubjectMeta } from '../types/quiz';
 
 export const QUIZ_DURATION_SECONDS = 45 * 60; // 45 phút
+export const FINAL_CNTT40_DURATION_SECONDS = 15 * 60; // 15 phút
 export const DEFAULT_MAX_ATTEMPTS = 3;
 
 export const cntt40Groups: GroupMeta[] = [
@@ -21,6 +22,17 @@ export const inf201Groups: GroupMeta[] = [
   { code: 'CĐ 4', title: 'Chẩn đoán mạng, Internet & Email (Bài 15–20)', shortTitle: 'Internet & Email', count: 9 },
   { code: 'CĐ 5', title: 'An toàn thông tin, Mã độc & Defender (Bài 21–24)', shortTitle: 'Bảo mật & Mã độc', count: 6 },
   { code: 'CĐ 6', title: 'Điện toán đám mây & Đồng bộ hóa (Bài 25–27)', shortTitle: 'Đám mây & Đồng bộ', count: 3 },
+];
+
+export const cntt40FinalGroups: GroupMeta[] = [
+  { code: 'Bài 1', title: 'Tổng quan CMCN 4.0, CNTT 4.0 & Chuyển đổi số', shortTitle: 'CMCN 4.0', count: 1 },
+  { code: 'Bài 2', title: 'Kiến trúc và Phần cứng máy tính', shortTitle: 'Phần cứng PC', count: 1 },
+  { code: 'Bài 3', title: 'Hệ điều hành & Bảo mật tài khoản', shortTitle: 'Hệ điều hành', count: 1 },
+  { code: 'Bài 4', title: 'Phần mềm & Điện toán đám mây', shortTitle: 'Đám mây', count: 1 },
+  { code: 'Bài 5', title: 'Mạng máy tính & Lệnh chẩn đoán CLI', shortTitle: 'Mạng & CLI', count: 2 },
+  { code: 'Bài 6', title: 'Tự động hóa quy trình bằng Robot (RPA)', shortTitle: 'RPA & PAD', count: 1 },
+  { code: 'Bài 7', title: 'Prompt Engineering & Google AI Studio', shortTitle: 'AI & Prompt', count: 2 },
+  { code: 'Bài 8', title: 'An toàn thông tin (Tam giác CIA)', shortTitle: 'An toàn TT', count: 1 },
 ];
 
 export const cntt40Questions: QuizQuestion[] = [
@@ -1109,6 +1121,139 @@ export const inf201Questions: QuizQuestion[] = [
   },
 ];
 
+export const cntt40FinalQuestions: QuizQuestion[] = [
+  {
+    id: 1,
+    lesson: 'Bài 1',
+    groupCode: 'Bài 1',
+    question: 'Cuộc Cách mạng Công nghiệp 4.0 (CMCN 4.0) bắt đầu trong khoảng thời gian nào và có đặc điểm cốt lõi gì?',
+    options: [
+      'A. Từ 1760 – 1840 với sự ra đời của máy hơi nước',
+      'B. Từ 1870 – đầu thế kỷ 20 với dây chuyền sản xuất bằng điện năng',
+      'C. Từ những năm 1970 với sự bùng nổ của máy tính cá nhân',
+      'D. Từ khoảng năm 2010 đến nay với sự kết nối số, Trí tuệ nhân tạo và Dữ liệu lớn',
+    ],
+    answer: 3,
+    explanation: 'CMCN 4.0 bắt đầu từ khoảng năm 2010 đến nay, nổi bật với sự kết nối thế giới vật lý và thế giới số, máy móc tự học và dữ liệu trở thành tài nguyên quan trọng.',
+  },
+  {
+    id: 2,
+    lesson: 'Bài 2',
+    groupCode: 'Bài 2',
+    question: 'Theo mô hình hoạt động cơ bản của máy tính, trình tự thực thi đúng của chu trình xử lý thông tin là gì?',
+    options: [
+      'A. Process → Input → Storage → Output',
+      'B. Input → Process → Output → Storage',
+      'C. Output → Storage → Input → Process',
+      'D. Storage → Process → Input → Output',
+    ],
+    answer: 1,
+    explanation: 'Chu trình hoạt động của máy tính tuân theo 4 bước tuần tự: Nhập dữ liệu (Input) → Xử lý (Process) → Xuất kết quả (Output) → Lưu trữ (Storage).',
+  },
+  {
+    id: 3,
+    lesson: 'Bài 3',
+    groupCode: 'Bài 3',
+    question: "Nguyên tắc 'Đặc quyền tối thiểu' (Least Privilege) khuyến nghị điều gì để đảm bảo an toàn cho hệ điều hành?",
+    options: [
+      'A. Luôn đăng nhập tài khoản Administrator cho các tác vụ duyệt web, soạn thảo hàng ngày',
+      'B. Sử dụng tài khoản Standard User cho công việc hàng ngày để cách ly và vô hiệu hóa thiệt hại nếu bị tấn công',
+      'C. Tắt toàn bộ mật khẩu và chế độ bảo mật trên máy tính',
+      'D. Cấp quyền Administrator cho tất cả người dùng trong mạng nội bộ',
+    ],
+    answer: 1,
+    explanation: 'Nguyên tắc Least Privilege khuyến cáo sử dụng tài khoản Standard User cho công việc thường nhật nhằm hạn chế quyền thay đổi hệ thống trái phép.',
+  },
+  {
+    id: 4,
+    lesson: 'Bài 4',
+    groupCode: 'Bài 4',
+    question: 'Dịch vụ đám mây cung cấp ứng dụng hoàn chỉnh cho người dùng cuối truy cập qua Internet (như Gmail, Google Docs, Office 365) thuộc mô hình nào?',
+    options: [
+      'A. IaaS (Infrastructure as a Service)',
+      'B. PaaS (Platform as a Service)',
+      'C. SaaS (Software as a Service)',
+      'D. DaaS (Database as a Service)',
+    ],
+    answer: 2,
+    explanation: 'SaaS (Phần mềm như một dịch vụ) cung cấp các phần mềm ứng dụng hoàn chỉnh trực tiếp cho người dùng cuối qua trình duyệt.',
+  },
+  {
+    id: 5,
+    lesson: 'Bài 5',
+    groupCode: 'Bài 5',
+    question: 'Trong hệ thống mạng máy tính, loại địa chỉ nào là địa chỉ vật lý 48-bit duy nhất được nhà sản xuất gán sẵn cho card mạng (NIC)?',
+    options: [
+      'A. Địa chỉ IPv4',
+      'B. Địa chỉ MAC (Physical Address)',
+      'C. Địa chỉ Default Gateway',
+      'D. Tên miền quốc tế (Domain Name)',
+    ],
+    answer: 1,
+    explanation: 'Địa chỉ MAC (Physical Address) là mã định danh vật lý 48-bit duy nhất được nhà sản xuất gán cố định trên card mạng.',
+  },
+  {
+    id: 6,
+    lesson: 'Bài 5',
+    groupCode: 'Bài 5',
+    question: 'Lệnh CLI nào trong cửa sổ Command Prompt được sử dụng để kiểm tra kết nối thông suốt và đo độ trễ mạng bằng giao thức ICMP?',
+    options: ['A. systeminfo', 'B. ipconfig /all', 'C. ping', 'D. cls'],
+    answer: 2,
+    explanation: 'Lệnh ping gửi các gói tin ICMP để kiểm tra khả năng kết nối và đo thời gian phản hồi (Time ms) giữa các thiết bị.',
+  },
+  {
+    id: 7,
+    lesson: 'Bài 6',
+    groupCode: 'Bài 6',
+    question: 'Phần mềm Microsoft Power Automate Desktop (PAD) thuộc loại công nghệ nào và chạy trên hệ điều hành nào?',
+    options: [
+      'A. Phần mềm thiết kế đồ họa 3D, chạy trên macOS',
+      'B. Công cụ tự động hóa quy trình bằng Robot (RPA), chạy miễn phí trên Windows 10 và 11',
+      'C. Môi trường lập trình di động chạy trên Android và iOS',
+      'D. Hệ quản trị cơ sở dữ liệu chạy trên Linux',
+    ],
+    answer: 1,
+    explanation: 'Power Automate Desktop (PAD) là công cụ RPA giúp tự động hóa quy trình lặp lại, chạy miễn phí trên Windows 10/11 và không hỗ trợ macOS.',
+  },
+  {
+    id: 8,
+    lesson: 'Bài 7',
+    groupCode: 'Bài 7',
+    question: 'Một câu lệnh Prompt hoàn chỉnh thiết kế theo kỹ thuật Prompt Engineering bao gồm 4 thành phần cốt lõi nào?',
+    options: [
+      'A. Input, Process, Output, Storage',
+      'B. SaaS, PaaS, IaaS, DaaS',
+      'C. Ngữ cảnh (Context), Chỉ thị (Instruction), Ví dụ (Examples), Định dạng (Format)',
+      'D. Confidentiality, Integrity, Availability, Authentication',
+    ],
+    answer: 2,
+    explanation: 'Cấu trúc một Prompt chuẩn hóa gồm 4 thành phần: Context (thông tin nền), Instruction (nhiệm vụ cốt lõi), Examples (mẫu đầu ra) và Format (định dạng kết quả).',
+  },
+  {
+    id: 9,
+    lesson: 'Bài 7',
+    groupCode: 'Bài 7',
+    question: 'Không gian làm việc nào trên Google AI Studio cho phép người dùng dùng thử mô hình Gemini và thử nghiệm các câu lệnh Prompt?',
+    options: ['A. Gallery', 'B. Playground', 'C. Dashboard', 'D. Documentation'],
+    answer: 1,
+    explanation: 'Khu vực Playground trên Google AI Studio là nơi giúp người dùng thử nghiệm nhanh các chỉ thị Prompt và mô hình AI.',
+  },
+  {
+    id: 10,
+    lesson: 'Bài 8',
+    groupCode: 'Bài 8',
+    question: 'Tam giác bảo mật An toàn thông tin CIA bao gồm 3 nguyên tắc cốt lõi nào?',
+    options: [
+      'A. Confidentiality (Bảo mật), Integrity (Toàn vẹn), Availability (Sẵn sàng)',
+      'B. Code, Inspection, Algorithm',
+      'C. Cloud, Internet, Artificial Intelligence',
+      'D. Centralization, Identification, Authentication',
+    ],
+    answer: 0,
+    explanation: 'Tam giác CIA là bộ tiêu chuẩn an toàn thông tin gồm 3 trụ cột: Tính bảo mật (Confidentiality), Tính toàn vẹn (Integrity) và Tính sẵn sàng (Availability).',
+  },
+];
+
 export const SUBJECTS: SubjectMeta[] = [
   {
     id: 'cntt40',
@@ -1120,6 +1265,17 @@ export const SUBJECTS: SubjectMeta[] = [
     lessonSummary: '8 bài học',
     questions: cntt40Questions,
     groups: cntt40Groups,
+  },
+  {
+    id: 'cntt40_final',
+    code: 'THI CNTT 4.0',
+    name: 'Đề thi kết thúc môn CNTT 4.0',
+    shortName: 'Thi cuối môn CNTT 4.0',
+    description: 'Đề thi kết thúc môn gồm 10 câu hỏi trọng tâm bao quát từ Bài 1 đến Bài 8 môn CNTT 4.0.',
+    durationSeconds: FINAL_CNTT40_DURATION_SECONDS,
+    lessonSummary: '8 bài học',
+    questions: cntt40FinalQuestions,
+    groups: cntt40FinalGroups,
   },
   {
     id: 'inf201',
@@ -1136,11 +1292,18 @@ export const SUBJECTS: SubjectMeta[] = [
 
 export const SUBJECT_MAP: Record<SubjectId, SubjectMeta> = {
   cntt40: SUBJECTS[0],
-  inf201: SUBJECTS[1],
+  cntt40_final: SUBJECTS[1],
+  inf201: SUBJECTS[2],
 };
 
+export function parseSubjectId(raw?: unknown): SubjectId {
+  if (raw === 'inf201') return 'inf201';
+  if (raw === 'cntt40_final') return 'cntt40_final';
+  return 'cntt40';
+}
+
 export function getSubjectMeta(subjectId?: string | null): SubjectMeta {
-  return subjectId === 'inf201' ? SUBJECT_MAP.inf201 : SUBJECT_MAP.cntt40;
+  return SUBJECT_MAP[parseSubjectId(subjectId)];
 }
 
 // Legacy exports kept for convenience

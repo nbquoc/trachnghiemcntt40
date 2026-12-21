@@ -64,8 +64,8 @@
         },
         "subjectId": {
           "type": "string",
-          "description": "Subject identifier: cntt40 or inf201 (defaults to cntt40 for legacy docs).",
-          "enum": ["cntt40", "inf201"]
+          "description": "Subject identifier: cntt40, cntt40_final, or inf201 (defaults to cntt40 for legacy docs).",
+          "enum": ["cntt40", "cntt40_final", "inf201"]
         },
         "attemptNumber": {
           "type": "integer",
@@ -93,23 +93,23 @@
         },
         "answers": {
           "type": "array",
-          "description": "List of exactly 50 integers representing selected option indexes (0-3) or -1 if unanswered."
+          "description": "List of exactly 10 (cntt40_final) or 50 (cntt40, inf201) integers representing selected option indexes (0-3) or -1 if unanswered."
         },
         "totalQuestions": {
           "type": "integer",
-          "description": "Total number of questions in the exam (always 50)."
+          "description": "Total number of questions in the exam (10 for cntt40_final, 50 for cntt40/inf201)."
         },
         "correctCount": {
           "type": "integer",
-          "description": "Number of correct answers (0-50)."
+          "description": "Number of correct answers (0 to totalQuestions)."
         },
         "wrongCount": {
           "type": "integer",
-          "description": "Number of wrong answers (0-50)."
+          "description": "Number of wrong answers (0 to totalQuestions)."
         },
         "unansweredCount": {
           "type": "integer",
-          "description": "Number of unanswered questions (0-50)."
+          "description": "Number of unanswered questions (0 to totalQuestions)."
         },
         "score10": {
           "type": "number",
@@ -157,7 +157,7 @@
       "properties": {
         "subjectId": {
           "type": "string",
-          "enum": ["cntt40", "inf201"]
+          "enum": ["cntt40", "cntt40_final", "inf201"]
         },
         "defaultMaxAttempts": {
           "type": "integer",
@@ -192,7 +192,7 @@
         },
         "subjectId": {
           "type": "string",
-          "enum": ["cntt40", "inf201"]
+          "enum": ["cntt40", "cntt40_final", "inf201"]
         },
         "email": {
           "type": "string",

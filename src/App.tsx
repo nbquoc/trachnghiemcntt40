@@ -21,7 +21,12 @@ import { HomeView } from './components/HomeView';
 import { Navbar } from './components/Navbar';
 import { QuizView } from './components/QuizView';
 import { ResultView } from './components/ResultView';
-import { DEFAULT_MAX_ATTEMPTS, getSubjectMeta, QUIZ_DURATION_SECONDS } from './data/questions';
+import {
+  DEFAULT_MAX_ATTEMPTS,
+  getSubjectMeta,
+  parseSubjectId,
+  QUIZ_DURATION_SECONDS,
+} from './data/questions';
 import {
   auth,
   AuthErrorDetail,
@@ -63,6 +68,11 @@ interface LocalQuizDraft {
 
 const DEFAULT_SETTINGS: Record<SubjectId, SubjectSetting> = {
   cntt40: { subjectId: 'cntt40', defaultMaxAttempts: DEFAULT_MAX_ATTEMPTS, allowUnlimited: false },
+  cntt40_final: {
+    subjectId: 'cntt40_final',
+    defaultMaxAttempts: DEFAULT_MAX_ATTEMPTS,
+    allowUnlimited: false,
+  },
   inf201: { subjectId: 'inf201', defaultMaxAttempts: DEFAULT_MAX_ATTEMPTS, allowUnlimited: false },
 };
 
@@ -80,11 +90,13 @@ function readDraft(uid: string, subjectId: SubjectId): LocalQuizDraft | null {
       window.localStorage.removeItem(getDraftKey(uid, subjectId));
       return null;
     }
+    const sid = parseSubjectId(parsed.subjectId);
+    const expectedLen = getSubjectMeta(sid).questions.length;
     return {
       ...parsed,
-      subjectId: parsed.subjectId === 'inf201' ? 'inf201' : 'cntt40',
+      subjectId: sid,
       attemptNumber: Number(parsed.attemptNumber) >= 1 ? Number(parsed.attemptNumber) : 1,
-      answers: normalizeAnswersList(parsed.answers),
+      answers: normalizeAnswersList(parsed.answers, expectedLen),
     };
   } catch {
     return null;
@@ -114,7 +126,8 @@ function parseTimestampMs(raw: unknown): number {
 }
 
 function parseSubmissionDoc(id: string, data: Record<string, unknown>): QuizSubmission {
-  const subjectId: SubjectId = data.subjectId === 'inf201' ? 'inf201' : 'cntt40';
+  const subjectId = parseSubjectId(data.subjectId);
+  const expectedLen = getSubjectMeta(subjectId).questions.length;
   return {
     id,
     userId: String(data.userId ?? ''),
@@ -124,9 +137,12 @@ function parseSubmissionDoc(id: string, data: Record<string, unknown>): QuizSubm
     fullName: String(data.fullName ?? ''),
     studentCode: String(data.studentCode ?? ''),
     answers: Array.isArray(data.answers)
-      ? normalizeAnswersList(data.answers.map((v) => Number(v)))
-      : new Array<number>(50).fill(-1),
-    totalQuestions: Number(data.totalQuestions ?? 50),
+      ? normalizeAnswersList(
+          data.answers.map((v) => Number(v)),
+          expectedLen
+        )
+      : new Array<number>(expectedLen).fill(-1),
+    totalQuestions: Number(data.totalQuestions ?? expectedLen),
     correctCount: Number(data.correctCount ?? 0),
     wrongCount: Number(data.wrongCount ?? 0),
     unansweredCount: Number(data.unansweredCount ?? 0),
@@ -173,11 +189,11 @@ function QuizApp() {
   const signInGuardRef = useRef(false);
 
   const [view, setView] = useState<AppView>('home');
-  const [selectedSubjectId, setSelectedSubjectId] = useState<SubjectId>('cntt40');
-  const [activeSubjectId, setActiveSubjectId] = useState<SubjectId>('cntt40');
+  const [selectedSubjectId, setSelectedSubjectId] = useState<SubjectId>('cntt40_final');
+  const [activeSubjectId, setActiveSubjectId] = useState<SubjectId>('cntt40_final');
   const [activeAttemptNumber, setActiveAttemptNumber] = useState<number>(1);
   const [activeStudent, setActiveStudent] = useState({ fullName: '', studentCode: '' });
-  const [answers, setAnswers] = useState<number[]>(() => new Array<number>(50).fill(-1));
+  const [answers, setAnswers] = useState<number[]>(() => new Array<number>(10).fill(-1));
   const [quizStartedAtMs, setQuizStartedAtMs] = useState<number | null>(null);
   const [quizEndsAtMs, setQuizEndsAtMs] = useState<number | null>(null);
   const [remainingSeconds, setRemainingSeconds] = useState<number>(QUIZ_DURATION_SECONDS);
@@ -185,6 +201,7 @@ function QuizApp() {
 
   const [drafts, setDrafts] = useState<Record<SubjectId, LocalQuizDraft | null>>({
     cntt40: null,
+    cntt40_final: null,
     inf201: null,
   });
   const [resultSubmission, setResultSubmission] = useState<QuizSubmission | null>(null);
@@ -195,6 +212,7 @@ function QuizApp() {
     useState<Record<SubjectId, SubjectSetting>>(DEFAULT_SETTINGS);
   const [myOverrides, setMyOverrides] = useState<Record<SubjectId, AttemptOverride | null>>({
     cntt40: null,
+    cntt40_final: null,
     inf201: null,
   });
   const [allOverrides, setAllOverrides] = useState<AttemptOverride[]>([]);
@@ -222,19 +240,27 @@ function QuizApp() {
   const loadSubjectSettings = useCallback(async () => {
     if (!auth.currentUser) return;
     try {
-      const [cnttSnap, infSnap] = await Promise.all([
+      const [cnttSnap, cnttFinalSnap, infSnap] = await Promise.all([
         getDoc(doc(db, 'subjectSettings', 'cntt40')),
+        getDoc(doc(db, 'subjectSettings', 'cntt40_final')),
         getDoc(doc(db, 'subjectSettings', 'inf201')),
       ]);
       const next: Record<SubjectId, SubjectSetting> = {
         cntt40: { ...DEFAULT_SETTINGS.cntt40 },
+        cntt40_final: { ...DEFAULT_SETTINGS.cntt40_final },
         inf201: { ...DEFAULT_SETTINGS.inf201 },
       };
-      for (const snap of [cnttSnap, infSnap]) {
+      for (const snap of [cnttSnap, cnttFinalSnap, infSnap]) {
         if (!snap.exists()) continue;
         const data = snap.data();
-        const sid: SubjectId | null =
-          snap.id === 'inf201' ? 'inf201' : snap.id === 'cntt40' ? 'cntt40' : null;
+        const sid =
+          snap.id === 'inf201'
+            ? 'inf201'
+            : snap.id === 'cntt40_final'
+              ? 'cntt40_final'
+              : snap.id === 'cntt40'
+                ? 'cntt40'
+                : null;
         if (sid) {
           next[sid] = {
             subjectId: sid,
@@ -264,11 +290,12 @@ function QuizApp() {
       );
       const next: Record<SubjectId, AttemptOverride | null> = {
         cntt40: null,
+        cntt40_final: null,
         inf201: null,
       };
       snap.docs.forEach((d) => {
         const data = d.data();
-        const sid: SubjectId = data.subjectId === 'inf201' ? 'inf201' : 'cntt40';
+        const sid = parseSubjectId(data.subjectId);
         next[sid] = {
           id: d.id,
           userId: String(data.userId ?? uid),
@@ -331,7 +358,7 @@ function QuizApp() {
 
       const ovRows: AttemptOverride[] = ovSnap.docs.map((d) => {
         const data = d.data();
-        const sid: SubjectId = data.subjectId === 'inf201' ? 'inf201' : 'cntt40';
+        const sid = parseSubjectId(data.subjectId);
         return {
           id: d.id,
           userId: String(data.userId ?? ''),
@@ -362,11 +389,11 @@ function QuizApp() {
       setProfileError(null);
       if (!nextUser) {
         setProfile(null);
-        setDrafts({ cntt40: null, inf201: null });
+        setDrafts({ cntt40: null, cntt40_final: null, inf201: null });
         setHistoryList([]);
         setAdminList([]);
         setAllOverrides([]);
-        setMyOverrides({ cntt40: null, inf201: null });
+        setMyOverrides({ cntt40: null, cntt40_final: null, inf201: null });
         setSubjectSettings(DEFAULT_SETTINGS);
         setQuizEndsAtMs(null);
         setQuizStartedAtMs(null);
@@ -378,6 +405,7 @@ function QuizApp() {
 
       setDrafts({
         cntt40: readDraft(nextUser.uid, 'cntt40'),
+        cntt40_final: readDraft(nextUser.uid, 'cntt40_final'),
         inf201: readDraft(nextUser.uid, 'inf201'),
       });
 
@@ -412,15 +440,24 @@ function QuizApp() {
 
   const quotasBySubject: Record<SubjectId, StudentAttemptQuota> = useMemo(() => {
     const usedCntt40 = historyList.filter((s) => s.subjectId === 'cntt40').length;
+    const usedCntt40Final = historyList.filter((s) => s.subjectId === 'cntt40_final').length;
     const usedInf201 = historyList.filter((s) => s.subjectId === 'inf201').length;
     return {
       cntt40: computeAttemptQuota(usedCntt40, subjectSettings.cntt40, myOverrides.cntt40),
+      cntt40_final: computeAttemptQuota(
+        usedCntt40Final,
+        subjectSettings.cntt40_final,
+        myOverrides.cntt40_final
+      ),
       inf201: computeAttemptQuota(usedInf201, subjectSettings.inf201, myOverrides.inf201),
     };
   }, [historyList, myOverrides, subjectSettings]);
 
   const draftCountBySubject: Record<SubjectId, number> = {
     cntt40: drafts.cntt40 ? drafts.cntt40.answers.filter((a) => a >= 0 && a <= 3).length : -1,
+    cntt40_final: drafts.cntt40_final
+      ? drafts.cntt40_final.answers.filter((a) => a >= 0 && a <= 3).length
+      : -1,
     inf201: drafts.inf201 ? drafts.inf201.answers.filter((a) => a >= 0 && a <= 3).length : -1,
   };
 
@@ -541,15 +578,16 @@ function QuizApp() {
       setQuizEndsAtMs(subjectDraft.endsAtMs);
       setRemainingSeconds(Math.max(0, Math.floor((subjectDraft.endsAtMs - Date.now()) / 1000)));
     } else {
+      const subjectMeta = getSubjectMeta(subjectId);
       const now = Date.now();
-      const endsAt = now + QUIZ_DURATION_SECONDS * 1000;
-      const freshAnswers = new Array<number>(50).fill(-1);
+      const endsAt = now + subjectMeta.durationSeconds * 1000;
+      const freshAnswers = new Array<number>(subjectMeta.questions.length).fill(-1);
       const nextAttemptNo = quota.used + 1;
       setActiveAttemptNumber(nextAttemptNo);
       setAnswers(freshAnswers);
       setQuizStartedAtMs(now);
       setQuizEndsAtMs(endsAt);
-      setRemainingSeconds(QUIZ_DURATION_SECONDS);
+      setRemainingSeconds(subjectMeta.durationSeconds);
       const nextDraft: LocalQuizDraft = {
         subjectId,
         attemptNumber: nextAttemptNo,
@@ -596,9 +634,10 @@ function QuizApp() {
       setSaveWarning(null);
 
       const graded = gradeQuiz(answers, activeSubjectId);
+      const activeDurationMax = getSubjectMeta(activeSubjectId).durationSeconds;
       const now = Date.now();
       const elapsedSeconds = quizStartedAtMs
-        ? Math.min(QUIZ_DURATION_SECONDS, Math.max(0, Math.round((now - quizStartedAtMs) / 1000)))
+        ? Math.min(activeDurationMax, Math.max(0, Math.round((now - quizStartedAtMs) / 1000)))
         : 0;
 
       const submissionId = makeDocId('sub');

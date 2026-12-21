@@ -74,7 +74,7 @@ export function HistoryView({
       </div>
 
       {/* Per-Subject Best Score & Quota Strip */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         {summaryBySubject.map(({ subject, bestScore, quota }) => (
           <div
             key={subject.id}
@@ -169,7 +169,7 @@ export function HistoryView({
               Chưa có bài kiểm tra nào trong mục này
             </h2>
             <p className="text-sm text-slate-600 mb-5">
-              Hoàn thành bài kiểm tra 50 câu để lưu kết quả và xem phân tích chi tiết.
+              Hoàn thành bài kiểm tra để lưu kết quả và xem phân tích chi tiết.
             </p>
             <button
               type="button"

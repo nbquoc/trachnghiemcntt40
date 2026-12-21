@@ -98,19 +98,30 @@ export function AdminDashboardView({
       defaultMaxAttempts: subjectSettings.cntt40?.defaultMaxAttempts ?? DEFAULT_MAX_ATTEMPTS,
       allowUnlimited: Boolean(subjectSettings.cntt40?.allowUnlimited),
     },
+    cntt40_final: {
+      defaultMaxAttempts: subjectSettings.cntt40_final?.defaultMaxAttempts ?? DEFAULT_MAX_ATTEMPTS,
+      allowUnlimited: Boolean(subjectSettings.cntt40_final?.allowUnlimited),
+    },
     inf201: {
       defaultMaxAttempts: subjectSettings.inf201?.defaultMaxAttempts ?? DEFAULT_MAX_ATTEMPTS,
       allowUnlimited: Boolean(subjectSettings.inf201?.allowUnlimited),
     },
   });
   const [syncedSettingsKey, setSyncedSettingsKey] = useState('');
-  const nextSettingsKey = `${subjectSettings.cntt40?.defaultMaxAttempts}-${subjectSettings.cntt40?.allowUnlimited}-${subjectSettings.inf201?.defaultMaxAttempts}-${subjectSettings.inf201?.allowUnlimited}`;
+  const nextSettingsKey = SUBJECTS.map(
+    (s) =>
+      `${subjectSettings[s.id]?.defaultMaxAttempts}-${subjectSettings[s.id]?.allowUnlimited}`
+  ).join('|');
   if (nextSettingsKey !== syncedSettingsKey) {
     setSyncedSettingsKey(nextSettingsKey);
     setDraftSettings({
       cntt40: {
         defaultMaxAttempts: subjectSettings.cntt40?.defaultMaxAttempts ?? DEFAULT_MAX_ATTEMPTS,
         allowUnlimited: Boolean(subjectSettings.cntt40?.allowUnlimited),
+      },
+      cntt40_final: {
+        defaultMaxAttempts: subjectSettings.cntt40_final?.defaultMaxAttempts ?? DEFAULT_MAX_ATTEMPTS,
+        allowUnlimited: Boolean(subjectSettings.cntt40_final?.allowUnlimited),
       },
       inf201: {
         defaultMaxAttempts: subjectSettings.inf201?.defaultMaxAttempts ?? DEFAULT_MAX_ATTEMPTS,
@@ -511,7 +522,7 @@ export function AdminDashboardView({
         <>
           {/* Side-by-Side Per-Subject Comparison Strip when viewing all subjects */}
           {subjectFilter === 'all' && (
-            <section className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <section className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
               {perSubjectOverview.map((item) => (
                 <button
                   key={item.subject.id}
@@ -532,7 +543,7 @@ export function AdminDashboardView({
                       Xem chi tiết →
                     </span>
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-slate-100">
+                  <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 pt-3 border-t border-slate-100">
                     <div>
                       <p className="text-[11px] text-slate-500">Lượt nộp</p>
                       <p className="font-mono text-base font-bold text-slate-900 tabular-nums mt-0.5">
@@ -567,7 +578,7 @@ export function AdminDashboardView({
           <section className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200 rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-slate-200 mb-6">
             <div className="p-5">
               <p className="text-xs text-slate-500">
-                Tổng lượt nộp ({subjectFilter === 'all' ? '2 môn' : getSubjectMeta(subjectFilter).code})
+                Tổng lượt nộp ({subjectFilter === 'all' ? `${SUBJECTS.length} đề` : getSubjectMeta(subjectFilter).code})
               </p>
               <p className="font-mono text-2xl font-bold text-slate-900 tabular-nums mt-1">
                 {stats.total}
@@ -899,7 +910,7 @@ export function AdminDashboardView({
         /* Tab 2: Attempt Limit Controls */
         <div className="space-y-6">
           {/* Global Per-Subject Default Settings */}
-          <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {SUBJECTS.map((subj) => {
               const draft = draftSettings[subj.id];
               const isSaving = savingSubject === subj.id;

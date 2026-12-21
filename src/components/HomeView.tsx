@@ -138,13 +138,13 @@ export function HomeView({
         <div className="lg:col-span-6 flex flex-col justify-between">
           <div>
             <p className="text-xs font-medium text-slate-500 mb-2.5 sm:mb-3">
-              Hệ thống kiểm tra trực tuyến · 2 môn học · 50 câu/môn
+              Hệ thống kiểm tra trực tuyến · {SUBJECTS.length} đề / môn học
             </p>
             <h1 className="font-display text-[26px] sm:text-4xl lg:text-[40px] font-extrabold tracking-tight text-slate-900 leading-[1.18] [text-wrap:balance] mb-3 sm:mb-4">
               Kiểm tra trắc nghiệm CNTT 4.0 & Tin học 10
             </h1>
             <p className="text-sm sm:text-[15px] leading-relaxed text-slate-600 max-w-xl mb-5 sm:mb-6">
-              Chọn môn học bên dưới để làm bài kiểm tra 50 câu trong 45 phút. Mỗi sinh viên có mặc định 3 lượt làm cho từng môn và có thể xem giải thích chi tiết ngay sau khi nộp.
+              Chọn đề ôn tập hoặc đề thi kết thúc môn bên dưới. Mỗi sinh viên có mặc định 3 lượt làm cho từng đề và có thể xem giải thích chi tiết ngay sau khi nộp.
             </p>
 
             {/* Subject Selector */}
@@ -153,6 +153,8 @@ export function HomeView({
                 const active = subj.id === selectedSubjectId;
                 const quota = quotasBySubject[subj.id];
                 const isLocked = user && !quota.canStart;
+                const durationMin = Math.round(subj.durationSeconds / 60);
+                const isFeaturedFinal = subj.id === 'cntt40_final';
                 return (
                   <button
                     key={subj.id}
@@ -162,6 +164,8 @@ export function HomeView({
                       setFormError(null);
                     }}
                     className={`text-left p-4 rounded-xl border transition-colors cursor-pointer ${
+                      isFeaturedFinal ? 'sm:col-span-2' : ''
+                    } ${
                       active
                         ? 'bg-[#0F4C81]/6 border-[#0F4C81] ring-1 ring-[#0F4C81]/30'
                         : 'bg-white border-slate-200 hover:border-slate-300'
@@ -179,9 +183,9 @@ export function HomeView({
                         <Lock className="w-3.5 h-3.5 text-amber-700 shrink-0" />
                       ) : null}
                     </div>
-                    <p className="text-sm font-bold text-slate-900">{subj.shortName}</p>
+                    <p className="text-sm font-bold text-slate-900">{subj.name}</p>
                     <p className="text-xs text-slate-500 mt-1 tabular-nums">
-                      50 câu · 45 phút · {subj.lessonSummary}
+                      {subj.questions.length} câu · {durationMin} phút · {subj.lessonSummary}
                     </p>
                     {user && (
                       <p
@@ -427,7 +431,7 @@ export function HomeView({
                         className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#0F4C81] text-white text-sm font-semibold rounded-lg hover:bg-[#0B3A63] disabled:opacity-60 transition-colors cursor-pointer"
                       >
                         <span>
-                          Tiếp tục {selectedSubject.code} ({selectedDraftCount}/50)
+                          Tiếp tục {selectedSubject.code} ({selectedDraftCount}/{selectedSubject.questions.length})
                         </span>
                         <ArrowRight className="w-4 h-4" />
                       </button>
@@ -496,16 +500,26 @@ export function HomeView({
       {/* Full-Width 4-Column Academic Specification Strip */}
       <section className="mt-10 grid grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200 rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
         <div className="p-5 sm:p-6">
-          <p className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">50</p>
-          <p className="text-xs text-slate-500 mt-1">Câu hỏi mỗi đề kiểm tra</p>
+          <p className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">
+            {String(selectedSubject.questions.length).padStart(2, '0')}
+          </p>
+          <p className="text-xs text-slate-500 mt-1">
+            Câu hỏi ({selectedSubject.code})
+          </p>
         </div>
         <div className="p-5 sm:p-6 border-l border-slate-200 lg:border-l-0">
-          <p className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">02</p>
-          <p className="text-xs text-slate-500 mt-1">Môn: CNTT 4.0 & Tin học 10</p>
+          <p className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">
+            {String(SUBJECTS.length).padStart(2, '0')}
+          </p>
+          <p className="text-xs text-slate-500 mt-1">Bộ đề: Ôn tập & Thi cuối môn</p>
         </div>
         <div className="p-5 sm:p-6">
-          <p className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">45:00</p>
-          <p className="text-xs text-slate-500 mt-1">Thời gian làm bài mỗi lượt</p>
+          <p className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">
+            {String(Math.round(selectedSubject.durationSeconds / 60)).padStart(2, '0')}:00
+          </p>
+          <p className="text-xs text-slate-500 mt-1">
+            Thời gian làm bài ({selectedSubject.code})
+          </p>
         </div>
         <div className="p-5 sm:p-6 border-l border-slate-200 lg:border-l-0">
           <p className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">
@@ -524,7 +538,7 @@ export function HomeView({
             Cấu trúc nội dung: {selectedSubject.name} ({selectedSubject.code})
           </h2>
           <p className="text-xs text-slate-500">
-            {selectedSubject.lessonSummary} · 50 câu trắc nghiệm kèm giải thích
+            {selectedSubject.lessonSummary} · {selectedSubject.questions.length} câu trắc nghiệm kèm giải thích
           </p>
         </div>
 

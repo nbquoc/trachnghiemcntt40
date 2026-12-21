@@ -60,9 +60,12 @@ export function validateStudentProfile(fullNameRaw: string, studentCodeRaw: stri
   return { valid: true, fullName, studentCode };
 }
 
-export function normalizeAnswersList(answers: number[]): number[] {
-  const out = new Array<number>(FIELD_LIMITS.totalQuestions).fill(-1);
-  for (let i = 0; i < FIELD_LIMITS.totalQuestions; i += 1) {
+export function normalizeAnswersList(
+  answers: number[],
+  expectedLength: number = FIELD_LIMITS.totalQuestions
+): number[] {
+  const out = new Array<number>(expectedLength).fill(-1);
+  for (let i = 0; i < expectedLength; i += 1) {
     const val = answers[i];
     if (Number.isInteger(val) && val >= 0 && val <= 3) {
       out[i] = val;
@@ -73,7 +76,7 @@ export function normalizeAnswersList(answers: number[]): number[] {
 
 export function gradeQuiz(answers: number[], subjectId: SubjectId = 'cntt40') {
   const subject = getSubjectMeta(subjectId);
-  const normalized = normalizeAnswersList(answers);
+  const normalized = normalizeAnswersList(answers, subject.questions.length);
   let correctCount = 0;
   let wrongCount = 0;
   let unansweredCount = 0;

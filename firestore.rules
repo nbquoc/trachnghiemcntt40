@@ -13,7 +13,7 @@ service cloud.firestore {
     }
 
     function isValidSubjectId(subjectId) {
-      return subjectId is string && subjectId in ['cntt40', 'inf201'];
+      return subjectId is string && subjectId in ['cntt40', 'cntt40_final', 'inf201'];
     }
 
     function incoming() {
@@ -119,21 +119,24 @@ service cloud.firestore {
         && data.studentCode.size() >= 3
         && data.studentCode.size() <= 30
         && data.studentCode.matches('^[a-zA-Z0-9_\\-\\.]+$')
+        && data.totalQuestions is int
+        && (
+          (('subjectId' in data) && data.subjectId == 'cntt40_final' && data.totalQuestions == 10)
+          || ((!('subjectId' in data) || data.subjectId in ['cntt40', 'inf201']) && data.totalQuestions == 50)
+        )
         && data.answers is list
-        && data.answers.size() == 50
+        && data.answers.size() == data.totalQuestions
         && data.answers[0] is int
         && data.answers[0] >= -1 && data.answers[0] <= 3
-        && data.answers[49] is int
-        && data.answers[49] >= -1 && data.answers[49] <= 3
-        && data.totalQuestions is int
-        && data.totalQuestions == 50
+        && data.answers[data.totalQuestions - 1] is int
+        && data.answers[data.totalQuestions - 1] >= -1 && data.answers[data.totalQuestions - 1] <= 3
         && data.correctCount is int
-        && data.correctCount >= 0 && data.correctCount <= 50
+        && data.correctCount >= 0 && data.correctCount <= data.totalQuestions
         && data.wrongCount is int
-        && data.wrongCount >= 0 && data.wrongCount <= 50
+        && data.wrongCount >= 0 && data.wrongCount <= data.totalQuestions
         && data.unansweredCount is int
-        && data.unansweredCount >= 0 && data.unansweredCount <= 50
-        && (data.correctCount + data.wrongCount + data.unansweredCount == 50)
+        && data.unansweredCount >= 0 && data.unansweredCount <= data.totalQuestions
+        && (data.correctCount + data.wrongCount + data.unansweredCount == data.totalQuestions)
         && (data.score10 is int || data.score10 is float)
         && data.score10 >= 0 && data.score10 <= 10
         && (data.accuracyPercent is int || data.accuracyPercent is float)
@@ -236,7 +239,7 @@ service cloud.firestore {
     // --- Collection: /subjectSettings/{subjectId} ---
     match /subjectSettings/{subjectId} {
       allow get: if isValidSubjectId(subjectId) && isVerifiedUser();
-      allow list: if isVerifiedUser() && existing().subjectId in ['cntt40', 'inf201'];
+      allow list: if isVerifiedUser() && existing().subjectId in ['cntt40', 'cntt40_final', 'inf201'];
 
       allow create: if isValidSubjectId(subjectId)
         && isAdmin()

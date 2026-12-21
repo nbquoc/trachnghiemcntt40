@@ -138,7 +138,7 @@ export function QuizView({
                 : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
             }`}
           >
-            Tất cả (50)
+            Tất cả ({subject.questions.length})
           </button>
           {subject.groups.map((group) => {
             const done = subject.questions.filter(
@@ -254,7 +254,7 @@ export function QuizView({
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-sm font-bold text-slate-900">Bảng câu hỏi</h2>
               <span className="text-xs font-mono text-slate-500 tabular-nums">
-                {answeredCount}/50
+                {answeredCount}/{subject.questions.length}
               </span>
             </div>
 
@@ -316,7 +316,7 @@ export function QuizView({
             <div className="w-10 h-1 rounded-full bg-slate-200 mx-auto mb-3" aria-hidden="true" />
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-base font-bold text-slate-900">
-                Bảng câu hỏi {subject.code} ({answeredCount}/50)
+                Bảng câu hỏi {subject.code} ({answeredCount}/{subject.questions.length})
               </h2>
               <button
                 type="button"
@@ -364,14 +364,14 @@ export function QuizView({
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed mb-5 tabular-nums">
               Lượt làm thứ <strong className="text-slate-900">{attemptNumber}</strong>. Bạn đã trả lời{' '}
-              <strong className="text-slate-900">{answeredCount}/50</strong> câu hỏi
+              <strong className="text-slate-900">{answeredCount}/{subject.questions.length}</strong> câu hỏi
               {unansweredCount > 0 ? (
                 <>
                   {' '}
                   và còn <strong className="text-amber-700">{unansweredCount} câu chưa chọn đáp án</strong>.
                 </>
               ) : (
-                '. Tất cả 50 câu hỏi đã được hoàn thành.'
+                `. Tất cả ${subject.questions.length} câu hỏi đã được hoàn thành.`
               )}{' '}
               Thời gian còn lại: <strong className="font-mono">{formatTimer(remainingSeconds)}</strong>.
             </p>
