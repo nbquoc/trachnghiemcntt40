@@ -23,8 +23,10 @@ import { Navbar } from './components/Navbar';
 import { QuizView } from './components/QuizView';
 import { ResultView } from './components/ResultView';
 import {
+  ALL_FINAL_SUBJECT_IDS,
   DEFAULT_MAX_ATTEMPTS,
   FINAL_CNTT40_SUBJECT_IDS,
+  FINAL_INF201_SUBJECT_IDS,
   getSubjectMeta,
   parseSubjectId,
   QUIZ_DURATION_SECONDS,
@@ -71,7 +73,7 @@ interface LocalQuizDraft {
 }
 
 function getDefaultIsOpen(subjectId: SubjectId): boolean {
-  return !FINAL_CNTT40_SUBJECT_IDS.includes(subjectId);
+  return !ALL_FINAL_SUBJECT_IDS.includes(subjectId);
 }
 
 function buildDefaultSettings(): Record<SubjectId, SubjectSetting> {
@@ -872,9 +874,10 @@ function QuizApp() {
     );
   };
 
-  const handleBulkToggleFinalExams = async (isOpen: boolean) => {
+  const handleBulkToggleFinalExams = async (group: 'cntt40' | 'inf201', isOpen: boolean) => {
     if (!isAdmin || !user?.email) return;
-    await Promise.all(FINAL_CNTT40_SUBJECT_IDS.map((id) => handleToggleExamOpen(id, isOpen)));
+    const ids = group === 'cntt40' ? FINAL_CNTT40_SUBJECT_IDS : FINAL_INF201_SUBJECT_IDS;
+    await Promise.all(ids.map((id) => handleToggleExamOpen(id, isOpen)));
   };
 
   const handleUpdateAttemptOverride = async (

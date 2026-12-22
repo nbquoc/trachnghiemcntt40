@@ -26,6 +26,7 @@ import {
 import {
   DEFAULT_MAX_ATTEMPTS,
   FINAL_CNTT40_SUBJECT_IDS,
+  FINAL_INF201_SUBJECT_IDS,
   getSubjectMeta,
   SUBJECTS,
 } from '../data/questions';
@@ -65,7 +66,7 @@ interface AdminDashboardViewProps {
     isOpen?: boolean
   ) => Promise<void>;
   onToggleExamOpen: (subjectId: SubjectId, isOpen: boolean) => Promise<void>;
-  onBulkToggleFinalExams: (isOpen: boolean) => Promise<void>;
+  onBulkToggleFinalExams: (group: 'cntt40' | 'inf201', isOpen: boolean) => Promise<void>;
   onUpdateAttemptOverride: (
     target: {
       userId: string;
@@ -129,7 +130,7 @@ export function AdminDashboardView({
     setDraftSettings(buildDraftSettings());
   }
 
-  const [busyToggleId, setBusyToggleId] = useState<SubjectId | 'bulk' | null>(null);
+  const [busyToggleId, setBusyToggleId] = useState<SubjectId | 'bulk_cntt40' | 'bulk_inf201' | null>(null);
 
   const [savingSubject, setSavingSubject] = useState<SubjectId | null>(null);
   const [busyOverrideKey, setBusyOverrideKey] = useState<string | null>(null);
@@ -384,15 +385,16 @@ export function AdminDashboardView({
     }
   };
 
-  const handleBulkToggle = async (nextOpen: boolean) => {
-    setBusyToggleId('bulk');
+  const handleBulkToggle = async (group: 'cntt40' | 'inf201', nextOpen: boolean) => {
+    setBusyToggleId(group === 'cntt40' ? 'bulk_cntt40' : 'bulk_inf201');
     setActionNotice(null);
+    const label = group === 'cntt40' ? 'CNTT 4.0' : 'Tin học INF201';
     try {
-      await onBulkToggleFinalExams(nextOpen);
+      await onBulkToggleFinalExams(group, nextOpen);
       setActionNotice(
         nextOpen
-          ? 'Đã MỞ toàn bộ 4 mã đề thi CNTT 4.0 — sinh viên có thể vào thi ngay.'
-          : 'Đã KHÓA toàn bộ 4 mã đề thi CNTT 4.0 — chặn truy cập và ẩn đáp án để chống lộ đề.'
+          ? `Đã MỞ toàn bộ 4 mã đề thi ${label} — sinh viên có thể vào thi ngay.`
+          : `Đã KHÓA toàn bộ 4 mã đề thi ${label} — chặn truy cập và ẩn đáp án để chống lộ đề.`
       );
     } finally {
       setBusyToggleId(null);
@@ -478,92 +480,125 @@ export function AdminDashboardView({
 
       {/* Prominent Exam Room Open/Lock Control Panel */}
       {(() => {
-        const finalSubjects = SUBJECTS.filter((s) => FINAL_CNTT40_SUBJECT_IDS.includes(s.id));
-        const openCount = finalSubjects.filter((s) => subjectSettings[s.id]?.isOpen).length;
-        return (
-          <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 mb-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-              <div>
-                <h2 className="text-sm sm:text-base font-bold text-slate-900">
-                  Mở / Khóa đề thi kết thúc CNTT 4.0
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-                  {openCount === 0
-                    ? 'Tất cả 4 mã đề đang khóa — sinh viên không thể xem đề hoặc làm bài.'
-                    : `Đang mở ${openCount}/${finalSubjects.length} mã đề — thay đổi áp dụng ngay lập tức cho sinh viên.`}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  disabled={busyToggleId !== null || openCount === finalSubjects.length}
-                  onClick={() => void handleBulkToggle(true)}
-                  className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 disabled:opacity-45 transition-colors cursor-pointer"
-                >
-                  <Unlock className="w-3.5 h-3.5" />
-                  <span>Mở cả 4 đề</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={busyToggleId !== null || openCount === 0}
-                  onClick={() => void handleBulkToggle(false)}
-                  className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-slate-800 bg-slate-100 border border-slate-300 rounded-lg hover:bg-slate-200 disabled:opacity-45 transition-colors cursor-pointer"
-                >
-                  <Lock className="w-3.5 h-3.5" />
-                  <span>Khóa cả 4 đề</span>
-                </button>
-              </div>
-            </div>
+        const groups: Array<{
+          key: 'cntt40' | 'inf201';
+          title: string;
+          subtitle: string;
+          ids: SubjectId[];
+        }> = [
+          {
+            key: 'inf201',
+            title: 'Đề thi cuối kỳ I · Tin học INF201',
+            subtitle: '40 câu · 60 phút · theo ma trận cấu trúc',
+            ids: FINAL_INF201_SUBJECT_IDS,
+          },
+          {
+            key: 'cntt40',
+            title: 'Đề thi kết thúc môn · CNTT 4.0',
+            subtitle: '10 câu · 5 phút',
+            ids: FINAL_CNTT40_SUBJECT_IDS,
+          },
+        ];
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {finalSubjects.map((subj) => {
-                const isOpen = Boolean(subjectSettings[subj.id]?.isOpen);
-                const isBusy = busyToggleId === subj.id || busyToggleId === 'bulk';
-                return (
-                  <div
-                    key={subj.id}
-                    className={`rounded-lg border p-3.5 flex items-center justify-between gap-3 transition-colors ${
-                      isOpen
-                        ? 'bg-emerald-50/60 border-emerald-200'
-                        : 'bg-slate-50 border-slate-200'
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <p className="font-mono text-xs font-bold text-slate-900">{subj.code}</p>
-                      <p
-                        className={`text-xs font-semibold mt-0.5 inline-flex items-center gap-1 ${
-                          isOpen ? 'text-emerald-800' : 'text-slate-600'
-                        }`}
-                      >
-                        {isOpen ? (
-                          <>
-                            <Unlock className="w-3 h-3 shrink-0" />
-                            <span>Đang mở thi</span>
-                          </>
-                        ) : (
-                          <>
-                            <Lock className="w-3 h-3 shrink-0" />
-                            <span>Đang khóa</span>
-                          </>
-                        )}
+        return (
+          <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 mb-6 space-y-5">
+            {groups.map((grp, groupIdx) => {
+              const items = SUBJECTS.filter((s) => grp.ids.includes(s.id));
+              const openCount = items.filter((s) => subjectSettings[s.id]?.isOpen).length;
+              const bulkKey = grp.key === 'cntt40' ? 'bulk_cntt40' : 'bulk_inf201';
+              return (
+                <div
+                  key={grp.key}
+                  className={groupIdx > 0 ? 'pt-5 border-t border-slate-100' : ''}
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3.5">
+                    <div>
+                      <h2 className="text-sm sm:text-base font-bold text-slate-900">
+                        {grp.title}
+                      </h2>
+                      <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+                        {grp.subtitle} ·{' '}
+                        {openCount === 0
+                          ? 'Đang khóa cả 4 mã đề'
+                          : `Đang mở ${openCount}/${items.length} mã đề`}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => void handleQuickToggle(subj.id, !isOpen)}
-                      className={`min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 disabled:opacity-50 cursor-pointer ${
-                        isOpen
-                          ? 'bg-white text-slate-800 border border-slate-300 hover:bg-slate-100'
-                          : 'bg-[#0F4C81] text-white hover:bg-[#0B3A63]'
-                      }`}
-                    >
-                      {isBusy ? 'Đang lưu...' : isOpen ? 'Khóa đề' : 'Mở đề'}
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={busyToggleId !== null || openCount === items.length}
+                        onClick={() => void handleBulkToggle(grp.key, true)}
+                        className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 disabled:opacity-45 transition-colors cursor-pointer"
+                      >
+                        <Unlock className="w-3.5 h-3.5" />
+                        <span>Mở cả 4 đề</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyToggleId !== null || openCount === 0}
+                        onClick={() => void handleBulkToggle(grp.key, false)}
+                        className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-800 bg-slate-100 border border-slate-300 rounded-lg hover:bg-slate-200 disabled:opacity-45 transition-colors cursor-pointer"
+                      >
+                        <Lock className="w-3.5 h-3.5" />
+                        <span>Khóa cả 4 đề</span>
+                      </button>
+                    </div>
                   </div>
-                );
-              })}
-            </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    {items.map((subj, idx) => {
+                      const isOpen = Boolean(subjectSettings[subj.id]?.isOpen);
+                      const isBusy = busyToggleId === subj.id || busyToggleId === bulkKey;
+                      return (
+                        <div
+                          key={subj.id}
+                          className={`rounded-lg border p-3.5 flex items-center justify-between gap-3 transition-colors ${
+                            isOpen
+                              ? 'bg-emerald-50/60 border-emerald-200'
+                              : 'bg-slate-50 border-slate-200'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <p className="font-mono text-xs font-bold text-slate-900">
+                              Mã đề 0{idx + 1}
+                            </p>
+                            <p
+                              className={`text-xs font-semibold mt-0.5 inline-flex items-center gap-1 ${
+                                isOpen ? 'text-emerald-800' : 'text-slate-600'
+                              }`}
+                            >
+                              {isOpen ? (
+                                <>
+                                  <Unlock className="w-3 h-3 shrink-0" />
+                                  <span>Đang mở thi</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Lock className="w-3 h-3 shrink-0" />
+                                  <span>Đang khóa</span>
+                                </>
+                              )}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void handleQuickToggle(subj.id, !isOpen)}
+                            className={`min-h-[34px] px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 disabled:opacity-50 cursor-pointer ${
+                              isOpen
+                                ? 'bg-white text-slate-800 border border-slate-300 hover:bg-slate-100'
+                                : 'bg-[#0F4C81] text-white hover:bg-[#0B3A63]'
+                            }`}
+                          >
+                            {isBusy ? 'Đang lưu...' : isOpen ? 'Khóa đề' : 'Mở đề'}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
           </section>
         );
       })()}

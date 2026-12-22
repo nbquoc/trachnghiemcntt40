@@ -1,7 +1,18 @@
 import { GroupMeta, QuizQuestion, SubjectId, SubjectMeta } from '../types/quiz';
+import {
+  inf201FinalGroups,
+  inf201FinalQuestions1,
+  inf201FinalQuestions2,
+  inf201FinalQuestions3,
+  inf201FinalQuestions4,
+  inf201OutlineGroups,
+  inf201OutlineQuestions,
+} from './inf201Finals';
 
 export const QUIZ_DURATION_SECONDS = 45 * 60; // 45 phút
 export const FINAL_CNTT40_DURATION_SECONDS = 5 * 60; // 5 phút
+export const FINAL_INF201_DURATION_SECONDS = 60 * 60; // 60 phút
+export const OUTLINE_INF201_DURATION_SECONDS = 120 * 60; // 120 phút
 export const DEFAULT_MAX_ATTEMPTS = 3;
 
 export const cntt40Groups: GroupMeta[] = [
@@ -1630,10 +1641,22 @@ export const FINAL_CNTT40_SUBJECT_IDS: SubjectId[] = [
   'cntt40_final_4',
 ];
 
+export const FINAL_INF201_SUBJECT_IDS: SubjectId[] = [
+  'inf201_final',
+  'inf201_final_2',
+  'inf201_final_3',
+  'inf201_final_4',
+];
+
+export const ALL_FINAL_SUBJECT_IDS: SubjectId[] = [
+  ...FINAL_CNTT40_SUBJECT_IDS,
+  ...FINAL_INF201_SUBJECT_IDS,
+];
+
 export const SUBJECTS: SubjectMeta[] = [
   {
     id: 'cntt40_final',
-    code: 'MÃ ĐỀ 01',
+    code: 'CNTT ĐỀ 01',
     name: 'Thi kết thúc CNTT 4.0 · Mã đề 01',
     shortName: 'CNTT 4.0 (Đề 01)',
     description: 'Đề thi kết thúc môn gồm 10 câu hỏi trọng tâm bao quát từ Bài 1 đến Bài 8 (Mã đề 01).',
@@ -1644,7 +1667,7 @@ export const SUBJECTS: SubjectMeta[] = [
   },
   {
     id: 'cntt40_final_2',
-    code: 'MÃ ĐỀ 02',
+    code: 'CNTT ĐỀ 02',
     name: 'Thi kết thúc CNTT 4.0 · Mã đề 02',
     shortName: 'CNTT 4.0 (Đề 02)',
     description: 'Đề thi kết thúc môn gồm 10 câu hỏi trọng tâm bao quát từ Bài 1 đến Bài 8 (Mã đề 02).',
@@ -1655,7 +1678,7 @@ export const SUBJECTS: SubjectMeta[] = [
   },
   {
     id: 'cntt40_final_3',
-    code: 'MÃ ĐỀ 03',
+    code: 'CNTT ĐỀ 03',
     name: 'Thi kết thúc CNTT 4.0 · Mã đề 03',
     shortName: 'CNTT 4.0 (Đề 03)',
     description: 'Đề thi kết thúc môn gồm 10 câu hỏi trọng tâm bao quát từ Bài 1 đến Bài 8 (Mã đề 03).',
@@ -1666,7 +1689,7 @@ export const SUBJECTS: SubjectMeta[] = [
   },
   {
     id: 'cntt40_final_4',
-    code: 'MÃ ĐỀ 04',
+    code: 'CNTT ĐỀ 04',
     name: 'Thi kết thúc CNTT 4.0 · Mã đề 04',
     shortName: 'CNTT 4.0 (Đề 04)',
     description: 'Đề thi kết thúc môn gồm 10 câu hỏi trọng tâm bao quát từ Bài 1 đến Bài 8 (Mã đề 04).',
@@ -1674,6 +1697,61 @@ export const SUBJECTS: SubjectMeta[] = [
     lessonSummary: '8 bài học',
     questions: cntt40FinalQuestions4,
     groups: cntt40FinalGroups,
+  },
+  {
+    id: 'inf201_final',
+    code: 'INF ĐỀ 01',
+    name: 'Thi cuối kỳ I INF201 · Mã đề 01',
+    shortName: 'INF201 (Đề 01)',
+    description: 'Đề thi cuối kỳ I gồm 40 câu trắc nghiệm (0,25đ/câu) theo đúng ma trận cấu trúc 6 bài (Mã đề 01).',
+    durationSeconds: FINAL_INF201_DURATION_SECONDS,
+    lessonSummary: '6 bài (ma trận)',
+    questions: inf201FinalQuestions1,
+    groups: inf201FinalGroups,
+  },
+  {
+    id: 'inf201_final_2',
+    code: 'INF ĐỀ 02',
+    name: 'Thi cuối kỳ I INF201 · Mã đề 02',
+    shortName: 'INF201 (Đề 02)',
+    description: 'Đề thi cuối kỳ I gồm 40 câu trắc nghiệm (0,25đ/câu) theo đúng ma trận cấu trúc 6 bài (Mã đề 02).',
+    durationSeconds: FINAL_INF201_DURATION_SECONDS,
+    lessonSummary: '6 bài (ma trận)',
+    questions: inf201FinalQuestions2,
+    groups: inf201FinalGroups,
+  },
+  {
+    id: 'inf201_final_3',
+    code: 'INF ĐỀ 03',
+    name: 'Thi cuối kỳ I INF201 · Mã đề 03',
+    shortName: 'INF201 (Đề 03)',
+    description: 'Đề thi cuối kỳ I gồm 40 câu trắc nghiệm (0,25đ/câu) theo đúng ma trận cấu trúc 6 bài (Mã đề 03).',
+    durationSeconds: FINAL_INF201_DURATION_SECONDS,
+    lessonSummary: '6 bài (ma trận)',
+    questions: inf201FinalQuestions3,
+    groups: inf201FinalGroups,
+  },
+  {
+    id: 'inf201_final_4',
+    code: 'INF ĐỀ 04',
+    name: 'Thi cuối kỳ I INF201 · Mã đề 04',
+    shortName: 'INF201 (Đề 04)',
+    description: 'Đề thi cuối kỳ I gồm 40 câu trắc nghiệm (0,25đ/câu) theo đúng ma trận cấu trúc 6 bài (Mã đề 04).',
+    durationSeconds: FINAL_INF201_DURATION_SECONDS,
+    lessonSummary: '6 bài (ma trận)',
+    questions: inf201FinalQuestions4,
+    groups: inf201FinalGroups,
+  },
+  {
+    id: 'inf201_outline',
+    code: 'ĐỀ CƯƠNG INF201',
+    name: 'Đề cương ôn tập INF201 (240 câu)',
+    shortName: 'Đề cương INF201',
+    description: 'Trọn bộ 240 câu hỏi ôn tập môn Tin học INF201 gồm 6 bài từ Mạng LAN & CMD đến Đám mây & Sync.',
+    durationSeconds: OUTLINE_INF201_DURATION_SECONDS,
+    lessonSummary: '6 bài học',
+    questions: inf201OutlineQuestions,
+    groups: inf201OutlineGroups,
   },
   {
     id: 'cntt40',
@@ -1699,21 +1777,18 @@ export const SUBJECTS: SubjectMeta[] = [
   },
 ];
 
-export const SUBJECT_MAP: Record<SubjectId, SubjectMeta> = {
-  cntt40_final: SUBJECTS[0],
-  cntt40_final_2: SUBJECTS[1],
-  cntt40_final_3: SUBJECTS[2],
-  cntt40_final_4: SUBJECTS[3],
-  cntt40: SUBJECTS[4],
-  inf201: SUBJECTS[5],
-};
+export const SUBJECT_MAP: Record<SubjectId, SubjectMeta> = SUBJECTS.reduce(
+  (acc, item) => {
+    acc[item.id] = item;
+    return acc;
+  },
+  {} as Record<SubjectId, SubjectMeta>
+);
 
 export function parseSubjectId(raw?: unknown): SubjectId {
-  if (raw === 'inf201') return 'inf201';
-  if (raw === 'cntt40_final') return 'cntt40_final';
-  if (raw === 'cntt40_final_2') return 'cntt40_final_2';
-  if (raw === 'cntt40_final_3') return 'cntt40_final_3';
-  if (raw === 'cntt40_final_4') return 'cntt40_final_4';
+  if (typeof raw === 'string' && raw in SUBJECT_MAP) {
+    return raw as SubjectId;
+  }
   return 'cntt40';
 }
 

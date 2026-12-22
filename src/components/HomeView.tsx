@@ -11,7 +11,12 @@ import {
   ShieldCheck,
   Smartphone,
 } from 'lucide-react';
-import { FINAL_CNTT40_SUBJECT_IDS, SUBJECTS } from '../data/questions';
+import {
+  ALL_FINAL_SUBJECT_IDS,
+  FINAL_CNTT40_SUBJECT_IDS,
+  FINAL_INF201_SUBJECT_IDS,
+  SUBJECTS,
+} from '../data/questions';
 import {
   AuthErrorDetail,
   buildAndroidChromeIntentUrl,
@@ -148,42 +153,46 @@ export function HomeView({
         <div className="lg:col-span-6 flex flex-col justify-between">
           <div>
             <p className="text-xs font-medium text-slate-500 mb-2.5 sm:mb-3">
-              Hệ thống kiểm tra trực tuyến · 4 mã đề thi & 2 ngân hàng ôn tập
+              Hệ thống kiểm tra trực tuyến · 8 mã đề thi & 3 ngân hàng ôn tập
             </p>
             <h1 className="font-display text-[26px] sm:text-4xl lg:text-[40px] font-extrabold tracking-tight text-slate-900 leading-[1.18] [text-wrap:balance] mb-3 sm:mb-4">
-              Kiểm tra trắc nghiệm CNTT 4.0 & Tin học 10
+              Kiểm tra trắc nghiệm CNTT 4.0 & Tin học INF201
             </h1>
             <p className="text-sm sm:text-[15px] leading-relaxed text-slate-600 max-w-xl mb-5 sm:mb-6">
-              Chọn 1 trong 4 mã đề thi kết thúc CNTT 4.0 (10 câu · 5 phút) hoặc ngân hàng ôn tập 50 câu bên dưới. Mỗi đề có mặc định 3 lượt làm kèm giải thích chi tiết ngay sau khi nộp.
+              Chọn đề thi kết thúc môn (mặc định khóa tới giờ thi) hoặc ngân hàng đề cương ôn tập 240 câu bên dưới. Hệ thống chấm điểm ngay khi nộp kèm giải thích chi tiết từng câu.
             </p>
 
             {/* Subject & Exam Code Selector */}
             {(() => {
-              const finalSubjects = SUBJECTS.filter((s) => FINAL_CNTT40_SUBJECT_IDS.includes(s.id));
+              const cnttFinals = SUBJECTS.filter((s) => FINAL_CNTT40_SUBJECT_IDS.includes(s.id));
+              const infFinals = SUBJECTS.filter((s) => FINAL_INF201_SUBJECT_IDS.includes(s.id));
               const practiceSubjects = SUBJECTS.filter(
-                (s) => !FINAL_CNTT40_SUBJECT_IDS.includes(s.id)
+                (s) => !ALL_FINAL_SUBJECT_IDS.includes(s.id)
               );
-              const isAnyFinalSelected = FINAL_CNTT40_SUBJECT_IDS.includes(selectedSubjectId);
-              return (
-                <div className="space-y-3 mb-6">
-                  {/* Grouped 4 Final Exam Codes */}
+
+              const renderExamCodeGroup = (
+                title: string,
+                subtitle: string,
+                items: typeof SUBJECTS,
+                groupIds: SubjectId[]
+              ) => {
+                const isAnySelected = groupIds.includes(selectedSubjectId);
+                return (
                   <div
                     className={`p-3.5 sm:p-4 rounded-xl border transition-colors ${
-                      isAnyFinalSelected
+                      isAnySelected
                         ? 'bg-white border-[#0F4C81]/50 ring-1 ring-[#0F4C81]/15'
                         : 'bg-white border-slate-200'
                     }`}
                   >
-                    <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
-                      <p className="text-sm font-bold text-slate-900">
-                        Đề thi kết thúc môn CNTT 4.0
-                      </p>
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2.5">
+                      <p className="text-sm font-bold text-slate-900">{title}</p>
                       <span className="font-mono text-xs font-medium text-slate-500 tabular-nums">
-                        10 câu · 5 phút · 4 mã đề
+                        {subtitle}
                       </span>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                      {finalSubjects.map((subj, idx) => {
+                      {items.map((subj, idx) => {
                         const active = subj.id === selectedSubjectId;
                         const quota = quotasBySubject[subj.id];
                         const isExamOpen = Boolean(subjectSettings[subj.id]?.isOpen);
@@ -197,7 +206,7 @@ export function HomeView({
                               onSelectSubject(subj.id);
                               setFormError(null);
                             }}
-                            className={`text-left px-3 py-2.5 rounded-lg border transition-colors cursor-pointer ${
+                            className={`text-left px-3 py-2 rounded-lg border transition-colors cursor-pointer ${
                               active
                                 ? isExamLocked
                                   ? 'bg-slate-800 border-slate-800 text-white'
@@ -224,16 +233,14 @@ export function HomeView({
                               ) : null}
                             </div>
                             <p
-                              className={`text-[11px] mt-1 tabular-nums ${
+                              className={`text-[11px] mt-0.5 tabular-nums ${
                                 active
                                   ? 'text-white/85'
                                   : isExamLocked
                                     ? 'text-slate-500 font-medium'
                                     : isQuotaLocked
                                       ? 'text-amber-800 font-medium'
-                                      : user
-                                        ? 'text-emerald-700 font-medium'
-                                        : 'text-emerald-700 font-medium'
+                                      : 'text-emerald-700 font-medium'
                               }`}
                             >
                               {isExamLocked
@@ -249,8 +256,26 @@ export function HomeView({
                       })}
                     </div>
                   </div>
+                );
+              };
 
-                  {/* 2 Full Practice Banks */}
+              return (
+                <div className="space-y-3 mb-6">
+                  {renderExamCodeGroup(
+                    'Đề thi cuối kỳ I · Tin học INF201',
+                    '40 câu · 60 phút · 4 mã đề',
+                    infFinals,
+                    FINAL_INF201_SUBJECT_IDS
+                  )}
+
+                  {renderExamCodeGroup(
+                    'Đề thi kết thúc môn CNTT 4.0',
+                    '10 câu · 5 phút · 4 mã đề',
+                    cnttFinals,
+                    FINAL_CNTT40_SUBJECT_IDS
+                  )}
+
+                  {/* Practice & Outline Banks */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {practiceSubjects.map((subj) => {
                       const active = subj.id === selectedSubjectId;
@@ -258,6 +283,7 @@ export function HomeView({
                       const isExamLocked = !subjectSettings[subj.id]?.isOpen;
                       const isLocked = isExamLocked || (user && !quota.canStart);
                       const durationMin = Math.round(subj.durationSeconds / 60);
+                      const isOutline = subj.id === 'inf201_outline';
                       return (
                         <button
                           key={subj.id}
@@ -267,6 +293,8 @@ export function HomeView({
                             setFormError(null);
                           }}
                           className={`text-left p-4 rounded-xl border transition-colors cursor-pointer ${
+                            isOutline ? 'sm:col-span-2' : ''
+                          } ${
                             active
                               ? 'bg-[#0F4C81]/6 border-[#0F4C81] ring-1 ring-[#0F4C81]/30'
                               : 'bg-white border-slate-200 hover:border-slate-300'
@@ -651,7 +679,7 @@ export function HomeView({
             {String(SUBJECTS.length).padStart(2, '0')}
           </p>
           <p className="text-xs text-slate-500 mt-1">
-            4 mã đề thi & 2 môn ôn tập
+            8 mã đề thi & 3 bộ ôn tập
           </p>
         </div>
         <div className="p-5 sm:p-6">

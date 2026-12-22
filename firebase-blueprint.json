@@ -64,8 +64,20 @@
         },
         "subjectId": {
           "type": "string",
-          "description": "Subject identifier: cntt40, cntt40_final, cntt40_final_2, cntt40_final_3, cntt40_final_4, or inf201 (defaults to cntt40 for legacy docs).",
-          "enum": ["cntt40", "cntt40_final", "cntt40_final_2", "cntt40_final_3", "cntt40_final_4", "inf201"]
+          "description": "Subject identifier across CNTT 4.0 and INF201 practice banks and final exam codes.",
+          "enum": [
+            "cntt40",
+            "cntt40_final",
+            "cntt40_final_2",
+            "cntt40_final_3",
+            "cntt40_final_4",
+            "inf201",
+            "inf201_outline",
+            "inf201_final",
+            "inf201_final_2",
+            "inf201_final_3",
+            "inf201_final_4"
+          ]
         },
         "attemptNumber": {
           "type": "integer",
@@ -93,11 +105,11 @@
         },
         "answers": {
           "type": "array",
-          "description": "List of exactly 10 (cntt40_final*) or 50 (cntt40, inf201) integers representing selected option indexes (0-3) or -1 if unanswered."
+          "description": "List of exactly 10 (cntt40_final*), 40 (inf201_final*), 50 (cntt40, inf201), or 240 (inf201_outline) integers representing selected option indexes (0-3) or -1 if unanswered."
         },
         "totalQuestions": {
           "type": "integer",
-          "description": "Total number of questions in the exam (10 for cntt40_final*, 50 for cntt40/inf201)."
+          "description": "Total number of questions in the exam (10 for cntt40_final*, 40 for inf201_final*, 50 for cntt40/inf201, 240 for inf201_outline)."
         },
         "correctCount": {
           "type": "integer",
@@ -121,7 +133,7 @@
         },
         "durationSeconds": {
           "type": "integer",
-          "description": "Time spent taking the exam in seconds (0-2700)."
+          "description": "Time spent taking the exam in seconds (0-7200)."
         },
         "autoSubmitted": {
           "type": "boolean",
@@ -157,7 +169,19 @@
       "properties": {
         "subjectId": {
           "type": "string",
-          "enum": ["cntt40", "cntt40_final", "cntt40_final_2", "cntt40_final_3", "cntt40_final_4", "inf201"]
+          "enum": [
+            "cntt40",
+            "cntt40_final",
+            "cntt40_final_2",
+            "cntt40_final_3",
+            "cntt40_final_4",
+            "inf201",
+            "inf201_outline",
+            "inf201_final",
+            "inf201_final_2",
+            "inf201_final_3",
+            "inf201_final_4"
+          ]
         },
         "defaultMaxAttempts": {
           "type": "integer",
@@ -196,7 +220,19 @@
         },
         "subjectId": {
           "type": "string",
-          "enum": ["cntt40", "cntt40_final", "cntt40_final_2", "cntt40_final_3", "cntt40_final_4", "inf201"]
+          "enum": [
+            "cntt40",
+            "cntt40_final",
+            "cntt40_final_2",
+            "cntt40_final_3",
+            "cntt40_final_4",
+            "inf201",
+            "inf201_outline",
+            "inf201_final",
+            "inf201_final_2",
+            "inf201_final_3",
+            "inf201_final_4"
+          ]
         },
         "email": {
           "type": "string",

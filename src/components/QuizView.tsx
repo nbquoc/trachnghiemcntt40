@@ -258,7 +258,7 @@ export function QuizView({
               </span>
             </div>
 
-            <div className="grid grid-cols-5 gap-2 mb-5">
+            <div className="grid grid-cols-5 gap-2 mb-5 max-h-[calc(100vh-300px)] overflow-y-auto pr-1">
               {subject.questions.map((q) => {
                 const isDone = answers[q.id - 1] >= 0;
                 return (

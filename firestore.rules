@@ -13,11 +13,32 @@ service cloud.firestore {
     }
 
     function isValidSubjectId(subjectId) {
-      return subjectId is string && subjectId in ['cntt40', 'cntt40_final', 'cntt40_final_2', 'cntt40_final_3', 'cntt40_final_4', 'inf201'];
+      return subjectId is string && subjectId in [
+        'cntt40',
+        'cntt40_final',
+        'cntt40_final_2',
+        'cntt40_final_3',
+        'cntt40_final_4',
+        'inf201',
+        'inf201_outline',
+        'inf201_final',
+        'inf201_final_2',
+        'inf201_final_3',
+        'inf201_final_4'
+      ];
     }
 
     function isFinalExamId(subjectId) {
-      return subjectId in ['cntt40_final', 'cntt40_final_2', 'cntt40_final_3', 'cntt40_final_4'];
+      return subjectId in [
+        'cntt40_final',
+        'cntt40_final_2',
+        'cntt40_final_3',
+        'cntt40_final_4',
+        'inf201_final',
+        'inf201_final_2',
+        'inf201_final_3',
+        'inf201_final_4'
+      ];
     }
 
     function isSubjectOpen(subjectId) {
@@ -142,6 +163,8 @@ service cloud.firestore {
         && data.totalQuestions is int
         && (
           (('subjectId' in data) && data.subjectId in ['cntt40_final', 'cntt40_final_2', 'cntt40_final_3', 'cntt40_final_4'] && data.totalQuestions == 10)
+          || (('subjectId' in data) && data.subjectId in ['inf201_final', 'inf201_final_2', 'inf201_final_3', 'inf201_final_4'] && data.totalQuestions == 40)
+          || (('subjectId' in data) && data.subjectId == 'inf201_outline' && data.totalQuestions == 240)
           || ((!('subjectId' in data) || data.subjectId in ['cntt40', 'inf201']) && data.totalQuestions == 50)
         )
         && data.answers is list
@@ -162,7 +185,7 @@ service cloud.firestore {
         && (data.accuracyPercent is int || data.accuracyPercent is float)
         && data.accuracyPercent >= 0 && data.accuracyPercent <= 100
         && data.durationSeconds is int
-        && data.durationSeconds >= 0 && data.durationSeconds <= 2700
+        && data.durationSeconds >= 0 && data.durationSeconds <= 7200
         && data.autoSubmitted is bool
         && data.createdAt is timestamp;
     }
@@ -265,7 +288,19 @@ service cloud.firestore {
     // --- Collection: /subjectSettings/{subjectId} ---
     match /subjectSettings/{subjectId} {
       allow get: if isValidSubjectId(subjectId) && isVerifiedUser();
-      allow list: if isVerifiedUser() && existing().subjectId in ['cntt40', 'cntt40_final', 'cntt40_final_2', 'cntt40_final_3', 'cntt40_final_4', 'inf201'];
+      allow list: if isVerifiedUser() && existing().subjectId in [
+        'cntt40',
+        'cntt40_final',
+        'cntt40_final_2',
+        'cntt40_final_3',
+        'cntt40_final_4',
+        'inf201',
+        'inf201_outline',
+        'inf201_final',
+        'inf201_final_2',
+        'inf201_final_3',
+        'inf201_final_4'
+      ];
 
       allow create: if isValidSubjectId(subjectId)
         && isAdmin()
