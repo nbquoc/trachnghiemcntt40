@@ -8,9 +8,17 @@ import {
   inf201OutlineGroups,
   inf201OutlineQuestions,
 } from './inf201Finals';
+import {
+  inf201MidtermGroups,
+  inf201MidtermQuestions1,
+  inf201MidtermQuestions2,
+  inf201MidtermQuestions3,
+  inf201MidtermQuestions4,
+} from './inf201Midterms';
 
 export const QUIZ_DURATION_SECONDS = 45 * 60; // 45 phút
 export const FINAL_CNTT40_DURATION_SECONDS = 5 * 60; // 5 phút
+export const MIDTERM_INF201_DURATION_SECONDS = 30 * 60; // 30 phút
 export const FINAL_INF201_DURATION_SECONDS = 60 * 60; // 60 phút
 export const OUTLINE_INF201_DURATION_SECONDS = 120 * 60; // 120 phút
 export const DEFAULT_MAX_ATTEMPTS = 3;
@@ -1641,6 +1649,13 @@ export const FINAL_CNTT40_SUBJECT_IDS: SubjectId[] = [
   'cntt40_final_4',
 ];
 
+export const MIDTERM_INF201_SUBJECT_IDS: SubjectId[] = [
+  'inf201_midterm',
+  'inf201_midterm_2',
+  'inf201_midterm_3',
+  'inf201_midterm_4',
+];
+
 export const FINAL_INF201_SUBJECT_IDS: SubjectId[] = [
   'inf201_final',
   'inf201_final_2',
@@ -1650,6 +1665,7 @@ export const FINAL_INF201_SUBJECT_IDS: SubjectId[] = [
 
 export const ALL_FINAL_SUBJECT_IDS: SubjectId[] = [
   ...FINAL_CNTT40_SUBJECT_IDS,
+  ...MIDTERM_INF201_SUBJECT_IDS,
   ...FINAL_INF201_SUBJECT_IDS,
 ];
 
@@ -1697,6 +1713,50 @@ export const SUBJECTS: SubjectMeta[] = [
     lessonSummary: '8 bài học',
     questions: cntt40FinalQuestions4,
     groups: cntt40FinalGroups,
+  },
+  {
+    id: 'inf201_midterm',
+    code: 'GK INF 01',
+    name: 'Thi giữa kỳ I INF201 · Mã đề 01',
+    shortName: 'GK INF201 (Đề 01)',
+    description: 'Đề thi giữa kỳ I gồm 20 câu trắc nghiệm (0,5đ/câu) trong 30 phút theo cấu trúc 7 cụm (Mã đề 01).',
+    durationSeconds: MIDTERM_INF201_DURATION_SECONDS,
+    lessonSummary: '7 cụm (Tiết 1–17)',
+    questions: inf201MidtermQuestions1,
+    groups: inf201MidtermGroups,
+  },
+  {
+    id: 'inf201_midterm_2',
+    code: 'GK INF 02',
+    name: 'Thi giữa kỳ I INF201 · Mã đề 02',
+    shortName: 'GK INF201 (Đề 02)',
+    description: 'Đề thi giữa kỳ I gồm 20 câu trắc nghiệm (0,5đ/câu) trong 30 phút theo cấu trúc 7 cụm (Mã đề 02).',
+    durationSeconds: MIDTERM_INF201_DURATION_SECONDS,
+    lessonSummary: '7 cụm (Tiết 1–17)',
+    questions: inf201MidtermQuestions2,
+    groups: inf201MidtermGroups,
+  },
+  {
+    id: 'inf201_midterm_3',
+    code: 'GK INF 03',
+    name: 'Thi giữa kỳ I INF201 · Mã đề 03',
+    shortName: 'GK INF201 (Đề 03)',
+    description: 'Đề thi giữa kỳ I gồm 20 câu trắc nghiệm (0,5đ/câu) trong 30 phút theo cấu trúc 7 cụm (Mã đề 03).',
+    durationSeconds: MIDTERM_INF201_DURATION_SECONDS,
+    lessonSummary: '7 cụm (Tiết 1–17)',
+    questions: inf201MidtermQuestions3,
+    groups: inf201MidtermGroups,
+  },
+  {
+    id: 'inf201_midterm_4',
+    code: 'GK INF 04',
+    name: 'Thi giữa kỳ I INF201 · Mã đề 04',
+    shortName: 'GK INF201 (Đề 04)',
+    description: 'Đề thi giữa kỳ I gồm 20 câu trắc nghiệm (0,5đ/câu) trong 30 phút theo cấu trúc 7 cụm (Mã đề 04).',
+    durationSeconds: MIDTERM_INF201_DURATION_SECONDS,
+    lessonSummary: '7 cụm (Tiết 1–17)',
+    questions: inf201MidtermQuestions4,
+    groups: inf201MidtermGroups,
   },
   {
     id: 'inf201_final',

@@ -73,6 +73,10 @@
             "cntt40_final_4",
             "inf201",
             "inf201_outline",
+            "inf201_midterm",
+            "inf201_midterm_2",
+            "inf201_midterm_3",
+            "inf201_midterm_4",
             "inf201_final",
             "inf201_final_2",
             "inf201_final_3",
@@ -105,11 +109,11 @@
         },
         "answers": {
           "type": "array",
-          "description": "List of exactly 10 (cntt40_final*), 40 (inf201_final*), 50 (cntt40, inf201), or 240 (inf201_outline) integers representing selected option indexes (0-3) or -1 if unanswered."
+          "description": "List of exactly 10 (cntt40_final*), 20 (inf201_midterm*), 40 (inf201_final*), 50 (cntt40, inf201), or 240 (inf201_outline) integers representing selected option indexes (0-3) or -1 if unanswered."
         },
         "totalQuestions": {
           "type": "integer",
-          "description": "Total number of questions in the exam (10 for cntt40_final*, 40 for inf201_final*, 50 for cntt40/inf201, 240 for inf201_outline)."
+          "description": "Total number of questions in the exam (10 for cntt40_final*, 20 for inf201_midterm*, 40 for inf201_final*, 50 for cntt40/inf201, 240 for inf201_outline)."
         },
         "correctCount": {
           "type": "integer",
@@ -177,6 +181,10 @@
             "cntt40_final_4",
             "inf201",
             "inf201_outline",
+            "inf201_midterm",
+            "inf201_midterm_2",
+            "inf201_midterm_3",
+            "inf201_midterm_4",
             "inf201_final",
             "inf201_final_2",
             "inf201_final_3",
@@ -228,6 +236,10 @@
             "cntt40_final_4",
             "inf201",
             "inf201_outline",
+            "inf201_midterm",
+            "inf201_midterm_2",
+            "inf201_midterm_3",
+            "inf201_midterm_4",
             "inf201_final",
             "inf201_final_2",
             "inf201_final_3",

@@ -28,6 +28,7 @@ import {
   FINAL_CNTT40_SUBJECT_IDS,
   FINAL_INF201_SUBJECT_IDS,
   getSubjectMeta,
+  MIDTERM_INF201_SUBJECT_IDS,
   parseSubjectId,
   QUIZ_DURATION_SECONDS,
   SUBJECT_MAP,
@@ -874,9 +875,17 @@ function QuizApp() {
     );
   };
 
-  const handleBulkToggleFinalExams = async (group: 'cntt40' | 'inf201', isOpen: boolean) => {
+  const handleBulkToggleFinalExams = async (
+    group: 'cntt40' | 'inf201_midterm' | 'inf201',
+    isOpen: boolean
+  ) => {
     if (!isAdmin || !user?.email) return;
-    const ids = group === 'cntt40' ? FINAL_CNTT40_SUBJECT_IDS : FINAL_INF201_SUBJECT_IDS;
+    const ids =
+      group === 'cntt40'
+        ? FINAL_CNTT40_SUBJECT_IDS
+        : group === 'inf201_midterm'
+          ? MIDTERM_INF201_SUBJECT_IDS
+          : FINAL_INF201_SUBJECT_IDS;
     await Promise.all(ids.map((id) => handleToggleExamOpen(id, isOpen)));
   };
 

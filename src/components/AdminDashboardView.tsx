@@ -28,6 +28,7 @@ import {
   FINAL_CNTT40_SUBJECT_IDS,
   FINAL_INF201_SUBJECT_IDS,
   getSubjectMeta,
+  MIDTERM_INF201_SUBJECT_IDS,
   SUBJECTS,
 } from '../data/questions';
 import { ADMIN_EMAIL } from '../lib/firebase';
@@ -66,7 +67,7 @@ interface AdminDashboardViewProps {
     isOpen?: boolean
   ) => Promise<void>;
   onToggleExamOpen: (subjectId: SubjectId, isOpen: boolean) => Promise<void>;
-  onBulkToggleFinalExams: (group: 'cntt40' | 'inf201', isOpen: boolean) => Promise<void>;
+  onBulkToggleFinalExams: (group: 'cntt40' | 'inf201_midterm' | 'inf201', isOpen: boolean) => Promise<void>;
   onUpdateAttemptOverride: (
     target: {
       userId: string;
@@ -130,7 +131,9 @@ export function AdminDashboardView({
     setDraftSettings(buildDraftSettings());
   }
 
-  const [busyToggleId, setBusyToggleId] = useState<SubjectId | 'bulk_cntt40' | 'bulk_inf201' | null>(null);
+  const [busyToggleId, setBusyToggleId] = useState<
+    SubjectId | 'bulk_cntt40' | 'bulk_inf201_midterm' | 'bulk_inf201' | null
+  >(null);
 
   const [savingSubject, setSavingSubject] = useState<SubjectId | null>(null);
   const [busyOverrideKey, setBusyOverrideKey] = useState<string | null>(null);
@@ -385,10 +388,21 @@ export function AdminDashboardView({
     }
   };
 
-  const handleBulkToggle = async (group: 'cntt40' | 'inf201', nextOpen: boolean) => {
-    setBusyToggleId(group === 'cntt40' ? 'bulk_cntt40' : 'bulk_inf201');
+  const handleBulkToggle = async (group: 'cntt40' | 'inf201_midterm' | 'inf201', nextOpen: boolean) => {
+    setBusyToggleId(
+      group === 'cntt40'
+        ? 'bulk_cntt40'
+        : group === 'inf201_midterm'
+          ? 'bulk_inf201_midterm'
+          : 'bulk_inf201'
+    );
     setActionNotice(null);
-    const label = group === 'cntt40' ? 'CNTT 4.0' : 'Tin học INF201';
+    const label =
+      group === 'cntt40'
+        ? 'CNTT 4.0'
+        : group === 'inf201_midterm'
+          ? 'Giữa kỳ I INF201'
+          : 'Cuối kỳ I INF201';
     try {
       await onBulkToggleFinalExams(group, nextOpen);
       setActionNotice(
@@ -481,11 +495,17 @@ export function AdminDashboardView({
       {/* Prominent Exam Room Open/Lock Control Panel */}
       {(() => {
         const groups: Array<{
-          key: 'cntt40' | 'inf201';
+          key: 'cntt40' | 'inf201_midterm' | 'inf201';
           title: string;
           subtitle: string;
           ids: SubjectId[];
         }> = [
+          {
+            key: 'inf201_midterm',
+            title: 'Đề thi giữa kỳ I · Tin học INF201',
+            subtitle: '20 câu · 30 phút · 0,5đ/câu (7 cụm)',
+            ids: MIDTERM_INF201_SUBJECT_IDS,
+          },
           {
             key: 'inf201',
             title: 'Đề thi cuối kỳ I · Tin học INF201',
@@ -505,7 +525,12 @@ export function AdminDashboardView({
             {groups.map((grp, groupIdx) => {
               const items = SUBJECTS.filter((s) => grp.ids.includes(s.id));
               const openCount = items.filter((s) => subjectSettings[s.id]?.isOpen).length;
-              const bulkKey = grp.key === 'cntt40' ? 'bulk_cntt40' : 'bulk_inf201';
+              const bulkKey =
+                grp.key === 'cntt40'
+                  ? 'bulk_cntt40'
+                  : grp.key === 'inf201_midterm'
+                    ? 'bulk_inf201_midterm'
+                    : 'bulk_inf201';
               return (
                 <div
                   key={grp.key}
