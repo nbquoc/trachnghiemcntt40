@@ -403,12 +403,14 @@ export function AdminDashboardView({
         : group === 'inf201_midterm'
           ? 'Giữa kỳ I INF201'
           : 'Cuối kỳ I INF201';
+    const count =
+      group === 'cntt40' ? FINAL_CNTT40_SUBJECT_IDS.length : 4;
     try {
       await onBulkToggleFinalExams(group, nextOpen);
       setActionNotice(
         nextOpen
-          ? `Đã MỞ toàn bộ 4 mã đề thi ${label} — sinh viên có thể vào thi ngay.`
-          : `Đã KHÓA toàn bộ 4 mã đề thi ${label} — chặn truy cập và ẩn đáp án để chống lộ đề.`
+          ? `Đã MỞ toàn bộ ${count} mã đề thi ${label} — sinh viên có thể vào thi ngay.`
+          : `Đã KHÓA toàn bộ ${count} mã đề thi ${label} — chặn truy cập và ẩn đáp án để chống lộ đề.`
       );
     } finally {
       setBusyToggleId(null);
@@ -544,7 +546,7 @@ export function AdminDashboardView({
                       <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
                         {grp.subtitle} ·{' '}
                         {openCount === 0
-                          ? 'Đang khóa cả 4 mã đề'
+                          ? `Đang khóa cả ${items.length} mã đề`
                           : `Đang mở ${openCount}/${items.length} mã đề`}
                       </p>
                     </div>
@@ -556,7 +558,7 @@ export function AdminDashboardView({
                         className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 disabled:opacity-45 transition-colors cursor-pointer"
                       >
                         <Unlock className="w-3.5 h-3.5" />
-                        <span>Mở cả 4 đề</span>
+                        <span>Mở cả {items.length} đề</span>
                       </button>
                       <button
                         type="button"
@@ -565,12 +567,16 @@ export function AdminDashboardView({
                         className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-800 bg-slate-100 border border-slate-300 rounded-lg hover:bg-slate-200 disabled:opacity-45 transition-colors cursor-pointer"
                       >
                         <Lock className="w-3.5 h-3.5" />
-                        <span>Khóa cả 4 đề</span>
+                        <span>Khóa cả {items.length} đề</span>
                       </button>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div
+                    className={`grid grid-cols-1 sm:grid-cols-2 ${
+                      items.length > 4 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'
+                    } gap-3`}
+                  >
                     {items.map((subj, idx) => {
                       const isOpen = Boolean(subjectSettings[subj.id]?.isOpen);
                       const isBusy = busyToggleId === subj.id || busyToggleId === bulkKey;

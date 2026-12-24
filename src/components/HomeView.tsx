@@ -685,7 +685,11 @@ export function HomeView({
                     <p className="text-xs text-slate-500 mt-1 tabular-nums">{group.specs}</p>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 flex-1 lg:max-w-xl">
+                  <div
+                    className={`grid grid-cols-2 ${
+                      group.items.length > 4 ? 'sm:grid-cols-3' : 'sm:grid-cols-4'
+                    } gap-2.5 flex-1 lg:max-w-xl`}
+                  >
                     {group.items.map((subj, idx) => {
                       const active = subj.id === selectedSubjectId;
                       const isOpen = Boolean(subjectSettings[subj.id]?.isOpen);

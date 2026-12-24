@@ -10,6 +10,8 @@ export type SubjectId =
   | 'cntt40_final_2'
   | 'cntt40_final_3'
   | 'cntt40_final_4'
+  | 'cntt40_final_5'
+  | 'cntt40_final_6'
   | 'inf201_final'
   | 'inf201_final_2'
   | 'inf201_final_3'

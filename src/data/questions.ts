@@ -15,6 +15,10 @@ import {
   inf201MidtermQuestions3,
   inf201MidtermQuestions4,
 } from './inf201Midterms';
+import {
+  cntt40FinalQuestions5,
+  cntt40FinalQuestions6,
+} from './cntt40HardFinals';
 
 export const QUIZ_DURATION_SECONDS = 45 * 60; // 45 phút
 export const FINAL_CNTT40_DURATION_SECONDS = 5 * 60; // 5 phút
@@ -1647,6 +1651,8 @@ export const FINAL_CNTT40_SUBJECT_IDS: SubjectId[] = [
   'cntt40_final_2',
   'cntt40_final_3',
   'cntt40_final_4',
+  'cntt40_final_5',
+  'cntt40_final_6',
 ];
 
 export const MIDTERM_INF201_SUBJECT_IDS: SubjectId[] = [
@@ -1712,6 +1718,28 @@ export const SUBJECTS: SubjectMeta[] = [
     durationSeconds: FINAL_CNTT40_DURATION_SECONDS,
     lessonSummary: '8 bài học',
     questions: cntt40FinalQuestions4,
+    groups: cntt40FinalGroups,
+  },
+  {
+    id: 'cntt40_final_5',
+    code: 'CNTT ĐỀ 05',
+    name: 'Thi kết thúc CNTT 4.0 · Mã đề 05',
+    shortName: 'CNTT 4.0 (Đề 05)',
+    description: 'Đề thi kết thúc môn gồm 10 câu hỏi trọng tâm bao quát từ Bài 1 đến Bài 8 (Mã đề 05).',
+    durationSeconds: FINAL_CNTT40_DURATION_SECONDS,
+    lessonSummary: '8 bài học',
+    questions: cntt40FinalQuestions5,
+    groups: cntt40FinalGroups,
+  },
+  {
+    id: 'cntt40_final_6',
+    code: 'CNTT ĐỀ 06',
+    name: 'Thi kết thúc CNTT 4.0 · Mã đề 06',
+    shortName: 'CNTT 4.0 (Đề 06)',
+    description: 'Đề thi kết thúc môn gồm 10 câu hỏi trọng tâm bao quát từ Bài 1 đến Bài 8 (Mã đề 06).',
+    durationSeconds: FINAL_CNTT40_DURATION_SECONDS,
+    lessonSummary: '8 bài học',
+    questions: cntt40FinalQuestions6,
     groups: cntt40FinalGroups,
   },
   {
